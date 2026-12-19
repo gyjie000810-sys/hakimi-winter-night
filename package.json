@@ -39,6 +39,7 @@
       "!client-data.json",
       "!uploads/**",
       "!dist/**",
+      "!docs/**",
       "!*.bat",
       "!*.vbs",
       "!*.log",
