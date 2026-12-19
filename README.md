@@ -1,17 +1,27 @@
-# ❄ 哈基米 · 冬日雪夜（Hakimi Winter Night）
+# 哈基米 · 冬日雪夜（Hakimi Winter Night）
 
-> 一款以 **「冬日雪夜 · 极光 · 浪漫」** 为视觉灵感的 Electron 双模式 AI 桌面客户端，支持 **Antigravity Pro (`agy` CLI)** 与 **自带 Gemini API Key** 双引擎切换，内置 **本地工作区 + Gemini 官方网页版** 无缝切换。
+> 一款**独立、轻量、高颜值**的 Electron 桌面 AI 客户端——专为 **Google Antigravity CLI (`agy`)** 与 **Gemini** 打造，摆脱黑框终端，把日常对话与写代码放进一片安静的冬日雪夜。
 
 ![冬日雪夜概念效果图](./winter-night-concept.jpg)
+
+## 为什么做这个客户端？（特色定位）
+
+- **完全独立的桌面 App，不是官方皮肤插件**：不依赖、不修改官方 Antigravity 桌面端文件，官方客户端或 CLI 常规更新都不会覆盖或弄坏你的界面。
+- **开箱即用，零命令行门槛**：不用自己折腾黑框终端，界面内一键自动安装官方 `agy` 组件、一键登录 Google 账号、实时查看 5 小时/每周剩余额度、一键新建并按项目目录隔离对话。
+- **双引擎 + 网页版，有没有 Pro 都能用**：同时支持 **Antigravity Pro (`agy` CLI)** 与 **免费自带 Gemini API Key**，左上角还可一键唤起正版 Chrome/Edge 独立窗口直达 Gemini 网页版。
+- **克制安静的氛围美学**：原创冬日雪夜霜玻璃设计（六角飘雪、流光极光、冰晶透明度无级调节、纯前端合成落雪白噪音、沉浸赏雪模式），没有花哨冗余的挂件，主打舒服顺眼的长期使用体验。
+- **安全透明，数据全留本机**：底层直接调用本机官方 `agy` CLI 或直连 Google 官方接口，不经过任何第三方中转服务器；聊天记录、API Key 与配置全部存在本机用户目录，本地服务仅监听 `127.0.0.1`。
+
+---
 
 ## 📥 一键下载安装（普通用户推荐，无需 Node.js）
 
 直接前往 [**Releases 最新版本页面**](https://github.com/innocence-Cyang/hakimi-winter-night/releases/latest) 下载对应安装包（支持 Windows 10 / 11 64 位）：
 
-- **安装版（推荐）**：下载 `Hakimi-Winter-Night-Setup-x.x.x.exe`，双击一路下一步即可自动创建桌面快捷方式。
+- **安装版（推荐）**：下载 `Hakimi-Winter-Night-Setup-x.x.x.exe`，双击一路下一步即可自动创建桌面快捷方式（后续升级直接覆盖安装，聊天记录与配置全部保留）。
 - **绿色便携版**：下载 `Hakimi-Winter-Night-x.x.x-Portable.exe`，无需安装，双击直接打开。
 
-> 安装完成后，点击左下角 **「设置与额度 → AI 对话引擎」** 填入免费的 [Gemini API Key](https://aistudio.google.com/apikey) 即可马上聊天；如有 Antigravity Pro 订阅，安装并登录 `agy` CLI 即可解锁全部 Pro 模型。
+> 提示：开源软件未购买商业代码签名，首次运行若 Windows 弹出「保护你的电脑」，点击 **「更多信息 → 仍要运行」** 即可。安装后在左下角 **「设置与额度」** 中一键安装登录 `agy`，或切换至 **「引擎与关于」** 填入免费的 [Gemini API Key](https://aistudio.google.com/apikey) 即可开聊。
 
 ---
 
@@ -100,6 +110,14 @@ npm run build:portable
 | `Enter` / `Shift + Enter` | 发送消息 / 换行 |
 | `双击空白夜空` | 放一颗冬夜许愿流星 |
 | `F5` / `Ctrl + R` | 刷新当前视图 |
+
+---
+
+## 🗺️ 后续更新计划（Roadmap）
+
+- [ ] **主题与壁纸一键切换**：支持多套内置氛围主题（背景图 + 霜玻璃配色 + 粒子特效联动）以及自定义本地壁纸
+- [ ] **工作区与文件直达**：支持在项目列表中一键打开 Windows 资源管理器并直达对应文件
+- [ ] **应用内新版本提醒**：自动检测 GitHub Releases 新版本并提示下载
 
 ---
 
