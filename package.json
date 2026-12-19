@@ -1,0 +1,72 @@
+{
+  "name": "hakimi-winter-night",
+  "version": "1.0.6",
+  "description": "哈基米 · Antigravity 冬日雪夜双模式桌面客户端（本地工作区 + Gemini 网页 + Gemini API Key）",
+  "author": "innocence-Cyang",
+  "license": "GPL-3.0",
+  "homepage": "https://github.com/innocence-Cyang/hakimi-winter-night",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/innocence-Cyang/hakimi-winter-night.git"
+  },
+  "main": "electron-main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win",
+    "build:nsis": "electron-builder --win nsis",
+    "build:portable": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.innocencecyang.hakimi.winternight",
+    "productName": "Hakimi Winter Night",
+    "copyright": "Copyright © 2026 innocence-Cyang",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron-main.js",
+      "electron-preload.js",
+      "electron-shell.html",
+      "server.js",
+      "index.html",
+      "manifest.json",
+      "snowflake.ico",
+      "winter-night-bg.jpg",
+      "!client-data.json",
+      "!uploads/**",
+      "!dist/**",
+      "!*.bat",
+      "!*.vbs",
+      "!*.log",
+      "!winter-night-concept.jpg"
+    ],
+    "win": {
+      "icon": "snowflake.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "哈基米 · 冬日雪夜",
+      "artifactName": "Hakimi-Winter-Night-Setup-${version}.exe"
+    },
+    "portable": {
+      "artifactName": "Hakimi-Winter-Night-${version}-Portable.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.1",
+    "electron-builder": "^26.0.12"
+  }
+}

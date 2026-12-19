@@ -1,0 +1,1135 @@
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawn, spawnSync } = require('child_process');
+
+const HOST = '127.0.0.1'; // 仅绑定本机回环地址，确保个人自用安全
+const PORT = 3888;
+const ROOT_DIR = __dirname;
+
+// 个人数据目录（与程序目录分离：升级不丢数据，开源/打包不泄露隐私）
+// 优先使用 Electron 传入的 userData 目录，否则落到 %APPDATA%\hakimi-winter-night
+const DATA_DIR = process.env.HAKIMI_DATA_DIR
+  || path.join(process.env.APPDATA || path.join(os.homedir(), '.config'), 'hakimi-winter-night');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const CLIENT_DATA_FILE = path.join(DATA_DIR, 'client-data.json');
+// 默认工作区：用户主目录（而不是程序安装目录）
+const DEFAULT_WORKSPACE = process.env.HAKIMI_DEFAULT_WORKSPACE || os.homedir();
+
+try {
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  // 一次性迁移：旧版本把 client-data.json 存在程序目录里
+  const legacyData = path.join(ROOT_DIR, 'client-data.json');
+  if (!fs.existsSync(CLIENT_DATA_FILE) && fs.existsSync(legacyData)) {
+    fs.copyFileSync(legacyData, CLIENT_DATA_FILE);
+  }
+} catch {}
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon'
+};
+
+let cachedModels = null;
+let cachedUsage = null;
+let cachedUsageAt = 0;
+let cachedAgyBin = undefined;
+let cachedProxyEnv = null;
+let cachedProxyEnvAt = 0;
+
+/**
+ * 查找本机官方 Antigravity CLI (agy) 可执行文件路径（带缓存避免重复拉起 where.exe）
+ */
+function resolveAgyBinary(forceRefresh = false) {
+  if (forceRefresh) {
+    cachedAgyBin = undefined;
+  }
+  if (cachedAgyBin !== undefined && (!cachedAgyBin || fs.existsSync(cachedAgyBin))) {
+    return cachedAgyBin;
+  }
+  const candidates = [];
+  if (process.env.LOCALAPPDATA) {
+    candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.exe'));
+    candidates.push(path.join(process.env.LOCALAPPDATA, 'agy', 'bin', 'agy.cmd'));
+  }
+  for (const p of candidates) {
+    if (fs.existsSync(p)) {
+      cachedAgyBin = p;
+      return p;
+    }
+  }
+  const probe = spawnSync('where', ['agy'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+  if (probe.status === 0 && probe.stdout) {
+    const first = probe.stdout.split(/\r?\n/).map(s => s.trim()).find(Boolean);
+    if (first) {
+      cachedAgyBin = first;
+      return first;
+    }
+  }
+  cachedAgyBin = null;
+  return null;
+}
+
+/**
+ * 自动读取 Windows 当前系统代理（60 秒缓存，避免每次发消息重复拉起 reg.exe）
+ */
+function getWindowsProxyEnv() {
+  if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) {
+    return {};
+  }
+  const now = Date.now();
+  if (cachedProxyEnv && (now - cachedProxyEnvAt) < 60 * 1000) {
+    return cachedProxyEnv;
+  }
+  try {
+    const out = spawnSync('reg', [
+      'query',
+      'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings'
+    ], {
+      encoding: 'utf8',
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    if (out.status === 0 && out.stdout) {
+      const enabled = /ProxyEnable\s+REG_DWORD\s+0x1/i.test(out.stdout);
+      const match = out.stdout.match(/ProxyServer\s+REG_SZ\s+([^\r\n]+)/i);
+      if (enabled && match && match[1]) {
+        const raw = match[1].trim();
+        const proxyUrl = /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+        cachedProxyEnv = { HTTP_PROXY: proxyUrl, HTTPS_PROXY: proxyUrl };
+        cachedProxyEnvAt = now;
+        return cachedProxyEnv;
+      }
+    }
+  } catch {}
+  cachedProxyEnv = {};
+  cachedProxyEnvAt = now;
+  return cachedProxyEnv;
+}
+
+/**
+ * 拉取账号可用的全部模型列表（agy models）
+ */
+function fetchModels(agyBin, forceRefresh = false) {
+  if (cachedModels && !forceRefresh) return cachedModels;
+  const proxyEnv = getWindowsProxyEnv();
+  const out = spawnSync(agyBin, ['models'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 20000,
+    env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+  });
+  const models = [];
+  const text = `${out.stdout || ''}\n${out.stderr || ''}`;
+  for (const rawLine of text.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    if (!line || line.startsWith('Fetching')) continue;
+    const parts = line.split('\t');
+    if (parts.length >= 2) {
+      models.push({ id: parts[0].trim(), name: parts[1].trim() });
+    }
+  }
+  if (models.length > 0) {
+    cachedModels = models;
+  }
+  return models;
+}
+
+/**
+ * 拉取账号额度用量（agy usage --json）
+ */
+function fetchUsage(agyBin, forceRefresh = false) {
+  const now = Date.now();
+  if (cachedUsage && !forceRefresh && (now - cachedUsageAt) < 30 * 1000) {
+    return { ...cachedUsage, cached: true };
+  }
+  const proxyEnv = getWindowsProxyEnv();
+  const out = spawnSync(agyBin, ['usage', '--json'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 20000,
+    env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+  });
+  const stdout = (out.stdout || '').trim();
+  const stderr = (out.stderr || '').trim();
+
+  if (stdout) {
+    try {
+      const parsed = JSON.parse(stdout);
+      const data = parsed?.command?.data || null;
+      if (data && Array.isArray(data.groups)) {
+        cachedUsage = {
+          ok: true,
+          updatedAt: now,
+          data,
+          raw: parsed.response || ''
+        };
+        cachedUsageAt = now;
+        return { ...cachedUsage, cached: false };
+      }
+      if (parsed?.response) {
+        cachedUsage = {
+          ok: true,
+          updatedAt: now,
+          data: { description: '', groups: [] },
+          raw: String(parsed.response)
+        };
+        cachedUsageAt = now;
+        return { ...cachedUsage, cached: false };
+      }
+    } catch {
+      // 降级：尝试按 Tab 分隔文本解析
+      const groupMap = new Map();
+      for (const line of stdout.split(/\r?\n/)) {
+        const parts = line.split('\t');
+        if (parts.length >= 3) {
+          const gName = parts[0].trim();
+          const bName = parts[1].trim();
+          const pctMatch = parts[2].trim().match(/([\d.]+)%/);
+          const resetTime = (parts[3] || '').trim();
+          if (!groupMap.has(gName)) {
+            groupMap.set(gName, { name: gName, description: '', buckets: [] });
+          }
+          groupMap.get(gName).buckets.push({
+            id: `${gName}-${bName}`,
+            name: bName,
+            window: /5|five/i.test(bName) ? '5h' : (/week/i.test(bName) ? 'weekly' : 'other'),
+            remaining_fraction: pctMatch ? Math.min(1, Math.max(0, parseFloat(pctMatch[1]) / 100)) : 0,
+            reset_time: resetTime || undefined
+          });
+        }
+      }
+      if (groupMap.size > 0) {
+        cachedUsage = {
+          ok: true,
+          updatedAt: now,
+          data: { description: '', groups: Array.from(groupMap.values()) },
+          raw: stdout
+        };
+        cachedUsageAt = now;
+        return { ...cachedUsage, cached: false };
+      }
+    }
+  }
+
+  return {
+    ok: false,
+    error: stderr || '暂时无法获取账号额度，请确认 agy 已登录且网络畅通。',
+    updatedAt: now,
+    data: null,
+    raw: stdout
+  };
+}
+
+/**
+ * 拉取本机 Antigravity 历史对话列表（agy conversations list）
+ */
+function fetchConversations(agyBin) {
+  const out = spawnSync(agyBin, ['conversations', 'list'], {
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout: 15000,
+    env: { ...process.env, NO_COLOR: '1' }
+  });
+  const list = [];
+  const lines = (out.stdout || '').split(/\r?\n/);
+  const rowRe = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\s+([\d.]+\s+\w+)\s+(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})\s+(\S+)\s*(.*)$/i;
+  for (const line of lines) {
+    const m = line.trim().match(rowRe);
+    if (m) {
+      const id = m[1];
+      const modified = m[3];
+      let title = (m[5] || '').trim();
+      if (!title || title === '(untitled)') title = '未命名历史对话';
+      list.push({ id, size: m[2], modified, status: m[4], title });
+    }
+  }
+  return list;
+}
+
+/**
+ * 尝试读取本机历史对话的 transcript.jsonl 消息记录
+ */
+function readConversationMessages(convId) {
+  if (!/^[0-9a-f-]{36}$/i.test(convId)) return [];
+  const candidates = [
+    path.join(os.homedir(), '.gemini', 'antigravity', 'brain', convId, '.system_generated', 'logs', 'transcript.jsonl'),
+    path.join(os.homedir(), '.gemini', 'antigravity-cli', 'conversations', convId, 'transcript.jsonl')
+  ];
+  for (const file of candidates) {
+    if (!fs.existsSync(file)) continue;
+    try {
+      const lines = fs.readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean);
+      const msgs = [];
+      for (const line of lines) {
+        try {
+          const obj = JSON.parse(line);
+          if (obj.role === 'user' && obj.content) {
+            const text = typeof obj.content === 'string' ? obj.content : JSON.stringify(obj.content);
+            if (text.trim()) msgs.push({ role: 'user', text: text.trim() });
+          } else if ((obj.role === 'assistant' || obj.role === 'model') && obj.content) {
+            const text = typeof obj.content === 'string' ? obj.content : JSON.stringify(obj.content);
+            if (text.trim()) msgs.push({ role: 'ai', text: text.trim() });
+          }
+        } catch {}
+      }
+      if (msgs.length > 0) return msgs.slice(-40);
+    } catch {}
+  }
+  return [];
+}
+
+const server = http.createServer((req, res) => {
+  const urlObj = new URL(req.url, `http://${HOST}:${PORT}`);
+
+  // 1. 状态检测接口
+  if (req.method === 'GET' && urlObj.pathname === '/api/status') {
+    const force = urlObj.searchParams.get('refresh') === '1';
+    const agyPath = resolveAgyBinary(force);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      agyInstalled: Boolean(agyPath),
+      agyPath: agyPath || null,
+      defaultWorkspace: DEFAULT_WORKSPACE
+    }));
+    return;
+  }
+
+  // 1.1 一键安装官方 Antigravity 连接组件（无需用户手动敲命令）
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/install') {
+    const proxyEnv = getWindowsProxyEnv();
+    const child = spawn('powershell', [
+      '-NoProfile',
+      '-ExecutionPolicy', 'Bypass',
+      '-Command',
+      "$ProgressPreference='SilentlyContinue'; irm https://antigravity.google/cli/install.ps1 | iex"
+    ], {
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, ...proxyEnv }
+    });
+
+    let out = '';
+    let err = '';
+    let responded = false;
+    const reply = (status, payload) => {
+      if (responded || res.writableEnded) return;
+      responded = true;
+      res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify(payload));
+    };
+
+    const timer = setTimeout(() => {
+      try { child.kill(); } catch {}
+      reply(504, {
+        ok: false,
+        agyInstalled: false,
+        error: '安装超时，请检查网络连接或代理设置后重试。',
+        output: (out + '\n' + err).trim().slice(-1000)
+      });
+    }, 120000);
+
+    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.stderr.on('data', (d) => { err += d.toString('utf8'); });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      reply(500, { ok: false, agyInstalled: false, error: `启动安装程序失败：${e.message}` });
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      const agyPath = resolveAgyBinary(true);
+      if (agyPath) {
+        reply(200, {
+          ok: true,
+          agyInstalled: true,
+          agyPath,
+          output: out.trim().slice(-1000)
+        });
+      } else {
+        reply(200, {
+          ok: false,
+          agyInstalled: false,
+          error: code === 0 ? '安装脚本已执行，但未检测到组件，请重试或重启客户端。' : '自动安装失败，请检查网络连接或代理设置后重试。',
+          output: (err || out).trim().slice(-1000)
+        });
+      }
+    });
+    return;
+  }
+
+  // 1.2 一键拉起官方账号登录（打开独立窗口完成浏览器 OAuth）
+  if (req.method === 'POST' && urlObj.pathname === '/api/agy/login') {
+    const agyBin = resolveAgyBinary(true);
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '尚未安装官方连接组件，请先点击「一键安装并配置」。' }));
+      return;
+    }
+    const proxyEnv = getWindowsProxyEnv();
+    const safeBin = agyBin.replace(/'/g, "''");
+    const proxyPrefix = (proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY)
+      ? `$env:HTTP_PROXY='${(proxyEnv.HTTP_PROXY || proxyEnv.HTTPS_PROXY).replace(/'/g, "''")}'; $env:HTTPS_PROXY='${(proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY).replace(/'/g, "''")}'; `
+      : '';
+    const cmd = `${proxyPrefix}Write-Host '请在弹出的浏览器中选择 Google 账号登录…' -ForegroundColor Cyan; & '${safeBin}' login; Write-Host ''; Write-Host '登录完成后可关闭此窗口，返回软件点击「刷新额度」。' -ForegroundColor Green; Read-Host '按回车键关闭窗口'`;
+    const child = spawn('cmd.exe', ['/c', 'start', '""', 'powershell', '-NoProfile', '-Command', cmd], {
+      detached: true,
+      stdio: 'ignore',
+      windowsHide: true
+    });
+    child.on('error', () => {});
+    child.unref();
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      message: '已打开登录窗口，请在浏览器中完成 Google 账号登录，完成后点击「↻ 刷新额度」。'
+    }));
+    return;
+  }
+
+  // 2. 获取可用模型列表
+  if (req.method === 'GET' && urlObj.pathname === '/api/models') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ models: [] }));
+      return;
+    }
+    const force = urlObj.searchParams.get('refresh') === '1';
+    const models = fetchModels(agyBin, force);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ models }));
+    return;
+  }
+
+  // 2.5 获取账号额度用量（agy usage --json）
+  if (req.method === 'GET' && urlObj.pathname === '/api/usage') {
+    const force = urlObj.searchParams.get('refresh') === '1';
+    const agyBin = resolveAgyBinary(force);
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: '尚未安装官方连接组件', needInstall: true, data: null }));
+      return;
+    }
+    const result = fetchUsage(agyBin, force);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify(result));
+    return;
+  }
+
+  // 3. 获取本机历史对话列表
+  if (req.method === 'GET' && urlObj.pathname === '/api/conversations') {
+    const agyBin = resolveAgyBinary();
+    if (!agyBin) {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ conversations: [] }));
+      return;
+    }
+    const conversations = fetchConversations(agyBin);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ conversations }));
+    return;
+  }
+
+  // 3.5 删除指定本机历史对话（调用官方 agy conversations clean --yes <id>）
+  if (req.method === 'POST' && urlObj.pathname === '/api/conversations/delete') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', () => {
+      try {
+        const { id } = JSON.parse(body || '{}');
+        if (!id || !/^[0-9a-f-]{36}$/i.test(id)) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '无效的历史对话 ID' }));
+          return;
+        }
+        const agyBin = resolveAgyBinary();
+        if (!agyBin) {
+          res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '未检测到 agy CLI' }));
+          return;
+        }
+        const out = spawnSync(agyBin, ['conversations', 'clean', '--yes', id], {
+          encoding: 'utf8',
+          windowsHide: true,
+          timeout: 15000,
+          env: { ...process.env, NO_COLOR: '1' }
+        });
+        if (out.status === 0) {
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true }));
+        } else {
+          res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: (out.stderr || out.stdout || '删除失败').trim() }));
+        }
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 3.6 读取本地持久化客户端数据（client-data.json，跨 Edge / Electron 互通永不丢失）
+  if (req.method === 'GET' && urlObj.pathname === '/api/client-data') {
+    const dataFile = CLIENT_DATA_FILE;
+    try {
+      if (fs.existsSync(dataFile)) {
+        const raw = fs.readFileSync(dataFile, 'utf8');
+        const parsed = JSON.parse(raw);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          ok: true,
+          sessions: Array.isArray(parsed.sessions) ? parsed.sessions : [],
+          prefs: parsed.prefs && typeof parsed.prefs === 'object' ? parsed.prefs : {}
+        }));
+        return;
+      }
+    } catch {}
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, sessions: [], prefs: {} }));
+    return;
+  }
+
+  // 3.7 保存本地持久化客户端数据（原子写入 client-data.json）
+  if (req.method === 'POST' && urlObj.pathname === '/api/client-data') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 15 * 1024 * 1024) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '数据过大' }));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const dataFile = CLIENT_DATA_FILE;
+        const tmpFile = `${dataFile}.tmp`;
+        const toSave = {
+          updatedAt: new Date().toISOString(),
+          sessions: Array.isArray(payload.sessions) ? payload.sessions : [],
+          prefs: payload.prefs && typeof payload.prefs === 'object' ? payload.prefs : {}
+        };
+        fs.writeFileSync(tmpFile, JSON.stringify(toSave, null, 2), 'utf8');
+        fs.renameSync(tmpFile, dataFile);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 4. 获取单条历史对话内容（若有本地 transcript）
+  if (req.method === 'GET' && urlObj.pathname === '/api/conversation-messages') {
+    const id = urlObj.searchParams.get('id') || '';
+    const messages = readConversationMessages(id);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ messages }));
+    return;
+  }
+
+  // 4.5 弹出 Windows 原生文件夹选择器，用于切换项目目录
+  if (req.method === 'POST' && urlObj.pathname === '/api/pick-folder') {
+    const psScript = [
+      'Add-Type -AssemblyName System.Windows.Forms',
+      '$f = New-Object System.Windows.Forms.FolderBrowserDialog',
+      '$f.Description = "选择要打开的项目工作区目录"',
+      '$f.ShowNewFolderButton = $true',
+      '$top = New-Object System.Windows.Forms.Form',
+      '$top.TopMost = $true',
+      'if ($f.ShowDialog($top) -eq [System.Windows.Forms.DialogResult]::OK) { Write-Output $f.SelectedPath }'
+    ].join('; ');
+    const child = spawn('powershell', ['-NoProfile', '-STA', '-Command', psScript], {
+      windowsHide: true
+    });
+    let out = '';
+    child.stdout.on('data', (d) => { out += d.toString('utf8'); });
+    child.on('close', () => {
+      const selected = out.trim();
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ path: selected || null }));
+    });
+    return;
+  }
+
+  // 4.55 新建项目：在指定父目录下自动创建新项目文件夹（默认放在用户主目录 HakimiProjects 下）
+  if (req.method === 'POST' && urlObj.pathname === '/api/create-project') {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk.toString('utf8'); });
+    req.on('end', () => {
+      try {
+        const payload = JSON.parse(body || '{}');
+        const rawName = String(payload.name || '').trim();
+        const safeName = rawName.replace(/[<>:"/\\|?*\x00-\x1f]/g, '').trim();
+        if (!safeName || safeName === '.' || safeName === '..') {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '请输入合法的项目名称（不能包含 / \\ : * ? " < > |）' }));
+          return;
+        }
+
+        const defaultBase = path.join(os.homedir(), 'HakimiProjects');
+        const parentDir = String(payload.parentDir || '').trim() || defaultBase;
+        if (!fs.existsSync(parentDir)) {
+          fs.mkdirSync(parentDir, { recursive: true });
+        }
+
+        const projectPath = path.join(parentDir, safeName);
+        if (!fs.existsSync(projectPath)) {
+          fs.mkdirSync(projectPath, { recursive: true });
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          ok: true,
+          name: safeName,
+          path: projectPath
+        }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 4.6 列出当前项目目录下的顶层文件与文件夹
+  if (req.method === 'GET' && urlObj.pathname === '/api/workspace-files') {
+    const dir = (urlObj.searchParams.get('dir') || DEFAULT_WORKSPACE).trim();
+    if (!fs.existsSync(dir) || !fs.statSync(dir).isDirectory()) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: '目录不存在', dir, items: [] }));
+      return;
+    }
+    try {
+      const entries = fs.readdirSync(dir, { withFileTypes: true })
+        .filter((e) => !['node_modules', '.git', '.next', 'dist', '__pycache__'].includes(e.name))
+        .slice(0, 60)
+        .map((e) => ({ name: e.name, isDir: e.isDirectory() }))
+        .sort((a, b) => Number(b.isDir) - Number(a.isDir) || a.name.localeCompare(b.name));
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ dir, name: path.basename(dir) || dir, items: entries }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ error: err.message, dir, items: [] }));
+    }
+    return;
+  }
+
+  // 4.65 打开本地文件或目录（支持 file:/// URI 与 #L 行号锚点）
+  if (req.method === 'POST' && urlObj.pathname === '/api/open-local') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 64 * 1024) req.destroy();
+    });
+    req.on('end', () => {
+      try {
+        const { target, reveal } = JSON.parse(body || '{}');
+        let raw = String(target || '').trim();
+        if (!raw) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '路径为空' }));
+          return;
+        }
+        // 去除行号锚点（如 #L242-L256）
+        raw = raw.replace(/#.*$/, '');
+        let localPath = raw;
+        if (/^file:\/\//i.test(raw)) {
+          localPath = decodeURIComponent(raw.replace(/^file:\/\/\//i, '').replace(/^file:\/\//i, ''));
+        }
+        localPath = path.normalize(localPath.replace(/\//g, path.sep));
+        if (!fs.existsSync(localPath)) {
+          res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: `文件不存在：${localPath}` }));
+          return;
+        }
+
+        const isDir = fs.statSync(localPath).isDirectory();
+        if (isDir) {
+          const child = spawn('explorer.exe', [`"${localPath}"`], {
+            windowsVerbatimArguments: true,
+            detached: true,
+            stdio: 'ignore'
+          });
+          child.unref();
+        } else if (reveal) {
+          const child = spawn('explorer.exe', [`/select,"${localPath}"`], {
+            windowsVerbatimArguments: true,
+            detached: true,
+            stdio: 'ignore'
+          });
+          child.unref();
+        } else {
+          const escaped = localPath.replace(/'/g, "''");
+          const child = spawn('powershell', [
+            '-NoProfile',
+            '-WindowStyle', 'Hidden',
+            '-Command', `Start-Process -FilePath '${escaped}'`
+          ], {
+            windowsHide: true,
+            detached: true,
+            stdio: 'ignore'
+          });
+          child.unref();
+        }
+
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, path: localPath }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 4.7 接收前端 Ctrl+V 粘贴或拖拽的图片，保存至本地供 agy 读取
+  if (req.method === 'POST' && urlObj.pathname === '/api/upload-image') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 20 * 1024 * 1024) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '图片过大（最大 15MB）' }));
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      try {
+        const { dataUrl } = JSON.parse(body || '{}');
+        const m = String(dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i);
+        if (!m) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ error: '无效的图片格式' }));
+          return;
+        }
+        const ext = m[1].toLowerCase() === 'jpeg' ? 'jpg' : m[1].toLowerCase();
+        const uploadDir = UPLOAD_DIR;
+        if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+        const fileName = `paste_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
+        const fullPath = path.join(uploadDir, fileName);
+        fs.writeFileSync(fullPath, Buffer.from(m[2], 'base64'));
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          path: fullPath,
+          url: `/uploads/${fileName}`
+        }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // 4.9 第 2 引擎：自带 Gemini API Key 流式对话（无需 Pro 订阅 / 无需 agy CLI）
+  if (req.method === 'POST' && urlObj.pathname === '/api/chat-gemini') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 20 * 1024 * 1024) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请求内容过大' }));
+        req.destroy();
+      }
+    });
+
+    req.on('end', () => {
+      let payload;
+      try {
+        payload = JSON.parse(body || '{}');
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '无效的 JSON 请求' }));
+        return;
+      }
+
+      const apiKey = String(payload.apiKey || process.env.GEMINI_API_KEY || '').trim();
+      const baseUrl = String(payload.apiBaseUrl || 'https://generativelanguage.googleapis.com').trim().replace(/\/+$/, '');
+      const model = String(payload.model || 'gemini-2.5-flash').trim();
+      const prompt = String(payload.prompt || '').trim();
+      const images = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
+      const history = Array.isArray(payload.history) ? payload.history.slice(-12) : [];
+
+      if (!apiKey) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请先在左下角「设置与额度 → AI 对话引擎」中填写你的 Gemini API Key。' }));
+        return;
+      }
+      if (!prompt && images.length === 0) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请输入消息内容或粘贴图片' }));
+        return;
+      }
+
+      // 构造 Gemini contents 多轮消息（含本地图片 inlineData）
+      const contents = [];
+      for (const h of history) {
+        if (!h || !h.text) continue;
+        contents.push({
+          role: h.role === 'user' ? 'user' : 'model',
+          parts: [{ text: String(h.text) }]
+        });
+      }
+
+      const userParts = [];
+      for (const imgPath of images) {
+        try {
+          if (fs.existsSync(imgPath)) {
+            const ext = path.extname(imgPath).toLowerCase();
+            const mime = MIME_TYPES[ext] || 'image/png';
+            const b64 = fs.readFileSync(imgPath).toString('base64');
+            userParts.push({ inlineData: { mimeType: mime, data: b64 } });
+          }
+        } catch {}
+      }
+      if (prompt) {
+        userParts.push({ text: prompt });
+      } else if (userParts.length > 0) {
+        userParts.push({ text: '请查看并分析这张图片' });
+      }
+      contents.push({ role: 'user', parts: userParts });
+
+      const reqBody = JSON.stringify({ contents });
+      const endpoint = `${baseUrl}/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive'
+      });
+
+      const sendEvent = (obj) => {
+        if (!res.writableEnded) res.write(`data: ${JSON.stringify(obj)}\n\n`);
+      };
+
+      const startTime = Date.now();
+      const proxyEnv = getWindowsProxyEnv();
+      const proxyUrl = proxyEnv.HTTPS_PROXY || proxyEnv.HTTP_PROXY || process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
+      const curlArgs = ['-N', '-sS', '-X', 'POST', endpoint, '-H', 'Content-Type: application/json', '--data-binary', '@-'];
+      if (proxyUrl) {
+        curlArgs.unshift('-x', proxyUrl);
+      }
+
+      const child = spawn('curl.exe', curlArgs, {
+        windowsHide: true
+      });
+
+      let lineBuf = '';
+      let rawErrorBuf = '';
+      let gotAnyDelta = false;
+
+      const handleSseLine = (rawLine) => {
+        const line = rawLine.trim();
+        if (!line) return;
+        if (line.startsWith('data:')) {
+          const jsonStr = line.slice(5).trim();
+          if (!jsonStr || jsonStr === '[DONE]') return;
+          try {
+            const evt = JSON.parse(jsonStr);
+            if (evt.error) {
+              sendEvent({ error: evt.error.message || JSON.stringify(evt.error) });
+              return;
+            }
+            const parts = evt.candidates?.[0]?.content?.parts || [];
+            for (const p of parts) {
+              if (p.text) {
+                gotAnyDelta = true;
+                sendEvent({ delta: p.text });
+              }
+            }
+          } catch {}
+        } else {
+          rawErrorBuf += line + '\n';
+        }
+      };
+
+      child.stdout.on('data', (chunk) => {
+        lineBuf += chunk.toString('utf8');
+        const lines = lineBuf.split(/\r?\n/);
+        lineBuf = lines.pop() || '';
+        for (const l of lines) handleSseLine(l);
+      });
+
+      child.stderr.on('data', (chunk) => {
+        rawErrorBuf += chunk.toString('utf8');
+      });
+
+      child.on('error', (err) => {
+        sendEvent({ error: `调用 Gemini API 失败：${err.message}` });
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      child.on('close', () => {
+        if (lineBuf.trim()) handleSseLine(lineBuf);
+        if (!gotAnyDelta) {
+          let errMsg = '未收到 Gemini API 回复，请检查 API Key、模型名称或网络代理。';
+          try {
+            const parsedErr = JSON.parse(rawErrorBuf);
+            if (parsedErr.error?.message) errMsg = parsedErr.error.message;
+          } catch {
+            if (rawErrorBuf.trim()) errMsg = rawErrorBuf.trim().slice(0, 300);
+          }
+          sendEvent({ error: errMsg });
+        } else {
+          sendEvent({ done: true, duration: (Date.now() - startTime) / 1000 });
+        }
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      res.on('close', () => {
+        if (!res.writableEnded && !child.killed) child.kill();
+      });
+
+      child.stdin.write(reqBody);
+      child.stdin.end();
+    });
+    return;
+  }
+
+  // 5. 流式对话接口（原生 stream-json + --model + --mode + --conversation）
+  if (req.method === 'POST' && urlObj.pathname === '/api/chat') {
+    let body = '';
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 2 * 1024 * 1024) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请求内容过大' }));
+        req.destroy();
+      }
+    });
+
+    req.on('end', () => {
+      let payload;
+      try {
+        payload = JSON.parse(body || '{}');
+      } catch {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '无效的 JSON 请求' }));
+        return;
+      }
+
+      const prompt = String(payload.prompt || '').trim();
+      const images = Array.isArray(payload.images) ? payload.images.filter(Boolean) : [];
+      const model = String(payload.model || '').trim();
+      const mode = String(payload.mode || 'auto').trim();
+      const conversationId = String(payload.conversationId || '').trim();
+      const requestedDir = String(payload.workspaceDir || '').trim();
+      const workDir = (requestedDir && fs.existsSync(requestedDir) && fs.statSync(requestedDir).isDirectory())
+        ? requestedDir
+        : DEFAULT_WORKSPACE;
+
+      if (!prompt && images.length === 0) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ error: '请输入消息内容或粘贴图片' }));
+        return;
+      }
+
+      const finalPrompt = images.length > 0
+        ? `${prompt || '请查看并分析这张图片'}\n\n[用户附带了本地图片文件，请使用 view_file 工具查看以下路径的图片]\n${images.map(p => `- ${p}`).join('\n')}`
+        : prompt;
+
+      const agyBin = resolveAgyBinary();
+      if (!agyBin) {
+        res.writeHead(503, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          error: '未检测到官方 Antigravity CLI (agy)。请先安装并登录你的 Pro 账号。'
+        }));
+        return;
+      }
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive'
+      });
+
+      const args = ['-p', finalPrompt, '--output-format', 'stream-json'];
+      if (model) {
+        args.push('--model', model);
+      }
+      if (mode === 'turbo') {
+        args.push('--dangerously-skip-permissions');
+      } else if (['auto', 'plan', 'accept-edits'].includes(mode)) {
+        args.push('--mode', mode);
+      }
+      if (conversationId && /^[0-9a-f-]{36}$/i.test(conversationId)) {
+        args.push('--conversation', conversationId);
+      }
+
+      const proxyEnv = getWindowsProxyEnv();
+      const child = spawn(agyBin, args, {
+        cwd: workDir,
+        windowsHide: true,
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: { ...process.env, ...proxyEnv, NO_COLOR: '1' }
+      });
+
+      let lineBuf = '';
+      let stderrBuf = '';
+      let gotAnyDelta = false;
+      let finalSent = false;
+
+      const sendEvent = (obj) => {
+        if (!res.writableEnded) {
+          res.write(`data: ${JSON.stringify(obj)}\n\n`);
+        }
+      };
+
+      const handleJsonLine = (rawLine) => {
+        const trimmed = rawLine.trim();
+        if (!trimmed) return;
+        let evt;
+        try {
+          evt = JSON.parse(trimmed);
+        } catch {
+          return;
+        }
+
+        if (evt.event === 'init' && evt.conversation_id) {
+          sendEvent({
+            conversationId: evt.conversation_id,
+            model: evt.init?.model || model
+          });
+          return;
+        }
+
+        if (evt.event === 'step_update' && evt.step_update) {
+          const su = evt.step_update;
+          if (su.conversation_id) {
+            sendEvent({ conversationId: su.conversation_id });
+          }
+          if (su.text_delta) {
+            gotAnyDelta = true;
+            sendEvent({ delta: su.text_delta });
+          } else if (su.step_type && su.step_type !== 'user_input' && su.step_type !== 'agent_response') {
+            sendEvent({ status: `正在执行：${su.step_type}` });
+          }
+          return;
+        }
+
+        if (evt.event === 'result' && evt.result) {
+          const r = evt.result;
+          if (r.conversation_id) {
+            sendEvent({ conversationId: r.conversation_id });
+          }
+          if (r.response && !gotAnyDelta) {
+            sendEvent({ delta: r.response });
+            gotAnyDelta = true;
+          }
+          if (r.error) {
+            sendEvent({ error: String(r.error) });
+          }
+          finalSent = true;
+          sendEvent({
+            done: true,
+            usage: r.usage || null,
+            duration: r.duration_seconds || null
+          });
+        }
+      };
+
+      child.stdout.on('data', (chunk) => {
+        lineBuf += chunk.toString('utf8');
+        const lines = lineBuf.split(/\r?\n/);
+        lineBuf = lines.pop() || '';
+        for (const l of lines) handleJsonLine(l);
+      });
+
+      child.stderr.on('data', (chunk) => {
+        stderrBuf += chunk.toString('utf8');
+      });
+
+      child.on('error', (err) => {
+        sendEvent({ error: `启动 agy 失败：${err.message}` });
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      child.on('close', (code) => {
+        if (lineBuf.trim()) handleJsonLine(lineBuf);
+        if (!gotAnyDelta && !finalSent) {
+          const hint = stderrBuf.trim() || `agy 退出码 ${code}，请确认已在终端运行「登录Pro账号.bat」完成登录。`;
+          sendEvent({ error: hint });
+        }
+        if (!res.writableEnded) {
+          res.write('data: [DONE]\n\n');
+          res.end();
+        }
+      });
+
+      res.on('close', () => {
+        if (!res.writableEnded && !child.killed) child.kill();
+      });
+    });
+    return;
+  }
+
+  // 5.9 用户上传图片（存放在个人数据目录）
+  if (req.method === 'GET' && urlObj.pathname.startsWith('/uploads/')) {
+    const name = path.basename(decodeURIComponent(urlObj.pathname));
+    const imgPath = path.join(UPLOAD_DIR, name);
+    if (fs.existsSync(imgPath)) {
+      const ext = path.extname(imgPath).toLowerCase();
+      res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+      fs.createReadStream(imgPath).pipe(res);
+    } else {
+      res.writeHead(404);
+      res.end();
+    }
+    return;
+  }
+
+  // 6. 静态文件服务
+  let reqPath = urlObj.pathname === '/' ? '/index.html' : urlObj.pathname;
+  reqPath = path.normalize(reqPath).replace(/^(\.\.[/\\])+/, '');
+  const filePath = path.join(ROOT_DIR, reqPath);
+
+  if (!filePath.startsWith(ROOT_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+
+  const ext = path.extname(filePath).toLowerCase();
+  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' });
+  fs.createReadStream(filePath).pipe(res);
+});
+
+server.listen(PORT, HOST, () => {
+  const agyBin = resolveAgyBinary();
+  console.log(`\n❄ Antigravity 冬日雪夜客户端已启动：http://${HOST}:${PORT}`);
+  console.log(`✓ 个人数据目录：${DATA_DIR}`);
+  if (agyBin) {
+    console.log(`✓ 已检测到官方 agy CLI：${agyBin}`);
+  } else {
+    console.log('! 尚未检测到 agy CLI，请先安装并登录你的 Pro 账号。');
+  }
+});

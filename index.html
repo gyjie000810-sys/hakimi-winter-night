@@ -1,0 +1,4519 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#060e20" />
+  <meta name="color-scheme" content="dark" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060e20'/%3E%3Cg stroke='%23bae6fd' stroke-width='3.5' stroke-linecap='round' fill='none'%3E%3Cpath d='M32 10v44M10 32h44M16.5 16.5l31 31M47.5 16.5l-31 31'/%3E%3Cpath d='M25 16l7 7 7-7M25 48l7-7 7 7M16 25l7 7-7 7M48 25l-7 7 7 7'/%3E%3C/g%3E%3C/svg%3E" />
+  <title>Antigravity · 冬日雪夜</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      --radius-sm: 8px;
+      --radius-md: 11px;
+      --radius-lg: 16px;
+      --radius-full: 9999px;
+      --main-blur: 3.5px;
+      --main-bg-top: rgba(10, 20, 40, 0.12);
+      --main-bg-mid: rgba(8, 16, 34, 0.08);
+      --main-bg-bot: rgba(10, 20, 40, 0.14);
+      --sidebar-blur: 14px;
+      --sidebar-bg-top: rgba(12, 22, 42, 0.38);
+      --sidebar-bg-bot: rgba(9, 18, 36, 0.34);
+      --bubble-ai-top: rgba(14, 26, 48, 0.64);
+      --bubble-ai-bot: rgba(11, 21, 40, 0.56);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #071124;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #f8fafc;
+    }
+
+    /* 1:1 纯雪夜极光高清壁纸层 */
+    .wallpaper-bg {
+      position: fixed;
+      inset: 0;
+      background-image: url('./winter-night-bg.jpg');
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      transform: scale(1.01);
+      z-index: 0;
+      transition: filter 0.8s ease;
+    }
+
+    body.aurora-off .wallpaper-bg {
+      filter: saturate(0.52) brightness(0.84) hue-rotate(-10deg);
+    }
+
+    /* 极光呼吸流光微动叠加层 */
+    .aurora-breathe {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 46% 36% at 54% 34%, rgba(94, 234, 212, 0.16), transparent 68%),
+        radial-gradient(ellipse 38% 34% at 44% 40%, rgba(167, 139, 250, 0.15), transparent 68%),
+        radial-gradient(ellipse 42% 28% at 68% 48%, rgba(125, 211, 252, 0.12), transparent 70%);
+      mix-blend-mode: screen;
+      animation: auroraGlow 12s ease-in-out infinite alternate;
+      transition: opacity 0.8s ease;
+    }
+
+    body.aurora-off .aurora-breathe {
+      opacity: 0;
+    }
+
+    @keyframes auroraGlow {
+      0% { transform: translate(-1.5%, 0.5%) scale(1); opacity: 0.72; }
+      50% { transform: translate(1.8%, -1.2%) scale(1.04); opacity: 1; }
+      100% { transform: translate(-0.8%, 1.2%) scale(1.02); opacity: 0.82; }
+    }
+
+    /* 动态飘雪 Canvas */
+    #snowCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 18;
+      pointer-events: none;
+      opacity: 0.72;
+      transition: opacity 0.7s ease;
+    }
+
+    body.snow-off #snowCanvas {
+      opacity: 0;
+    }
+
+    /* 主窗口：100% 严丝合缝撑满整个窗口，与原生窗口边框完美贴合 */
+    .glass-window {
+      width: 100vw;
+      height: 100vh;
+      min-height: 480px;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
+      overflow: hidden;
+      display: flex;
+      position: relative;
+      z-index: 10;
+      transition: opacity 0.55s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    body.immersive .glass-window {
+      opacity: 0;
+      transform: scale(0.96) translateY(14px);
+      pointer-events: none;
+    }
+
+    #immersiveBar {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      background: rgba(15, 28, 52, 0.52);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      border-radius: 9999px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12.5px;
+      color: rgba(240, 249, 255, 0.92);
+    }
+
+    body.immersive #immersiveBar {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    /* 左侧霜玻璃栏：轻盈通透同时保证目录文字清晰 */
+    .glass-sidebar {
+      width: 248px;
+      flex-shrink: 0;
+      background: linear-gradient(180deg, var(--sidebar-bg-top) 0%, var(--sidebar-bg-bot) 100%);
+      backdrop-filter: blur(var(--sidebar-blur)) saturate(135%);
+      -webkit-backdrop-filter: blur(var(--sidebar-blur)) saturate(135%);
+      border-right: 1px solid rgba(255, 255, 255, 0.13);
+      display: flex;
+      flex-direction: column;
+      padding: 16px 14px 14px;
+    }
+
+    /* 右侧主对话玻璃区：底板极清透，受「冰晶光圈」实时联动调节 */
+    .glass-main {
+      flex: 1;
+      min-width: 0;
+      background: linear-gradient(160deg, var(--main-bg-top) 0%, var(--main-bg-mid) 55%, var(--main-bg-bot) 100%);
+      backdrop-filter: blur(var(--main-blur)) saturate(128%);
+      -webkit-backdrop-filter: blur(var(--main-blur)) saturate(128%);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 新建对话按钮（与切换器、对话列表严格统一 11px 曲率 + SVG 几何居中） */
+    .new-chat-btn {
+      width: 100%;
+      height: 36px;
+      border-radius: var(--radius-md);
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      color: rgba(255, 255, 255, 0.95);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .new-chat-btn:hover {
+      background: rgba(255, 255, 255, 0.20);
+      border-color: rgba(255, 255, 255, 0.40);
+    }
+
+    .new-chat-btn:active {
+      transform: scale(0.985);
+    }
+
+    /* 侧边栏会话项 */
+    .nav-item {
+      width: 100%;
+      padding: 8.5px 11px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      color: rgba(241, 245, 249, 0.84);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: left;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.10);
+      color: #ffffff;
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(147, 197, 253, 0.30) 0%, rgba(167, 139, 250, 0.22) 100%);
+      border: 1px solid rgba(219, 240, 255, 0.45);
+      box-shadow:
+        0 4px 18px rgba(125, 211, 252, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .nav-del {
+      opacity: 0;
+      padding: 2px 5px;
+      border-radius: 6px;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.65);
+      transition: opacity 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-item:hover .nav-del {
+      opacity: 1;
+    }
+
+    .nav-del:hover {
+      background: rgba(244, 63, 94, 0.28);
+      color: #ffe4e6;
+    }
+
+    /* 双击行内重命名输入框 */
+    .rename-input {
+      width: 100%;
+      min-width: 0;
+      background: rgba(10, 20, 40, 0.72);
+      border: 1px solid rgba(186, 230, 253, 0.58);
+      box-shadow: 0 0 0 2px rgba(147, 197, 253, 0.18);
+      border-radius: 7px;
+      color: #ffffff;
+      font-size: inherit;
+      font-weight: 500;
+      line-height: 1.35;
+      padding: 1px 6px;
+      outline: none;
+    }
+
+    /* 左下角雪夜氛围卡片 */
+    .atmosphere-card {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
+      padding: 12px 13px;
+    }
+
+    /* iOS 冰蓝发光 Toggle 开关 */
+    .frost-switch {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.20);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      cursor: pointer;
+      transition: background 0.25s ease, box-shadow 0.25s ease;
+      flex-shrink: 0;
+    }
+
+    .frost-switch.on {
+      background: linear-gradient(90deg, #93c5fd 0%, #bae6fd 100%);
+      border-color: rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 12px rgba(147, 197, 253, 0.55);
+    }
+
+    .frost-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #ffffff;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.28);
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .frost-switch.on::after {
+      transform: translateX(16px);
+    }
+
+    /* 霜雪玻璃下拉选择器（平时轻盈低噪幽灵态，悬停柔亮冰蓝细边） */
+    .frost-select {
+      appearance: none;
+      -webkit-appearance: none;
+      height: 29px;
+      background: rgba(14, 26, 48, 0.34) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23bae6fd' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 9px center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--radius-sm);
+      color: rgba(238, 246, 255, 0.88);
+      font-size: 12px;
+      padding: 0 26px 0 10px;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+      max-width: 220px;
+    }
+
+    .frost-select:hover, .frost-select:focus {
+      border-color: rgba(186, 230, 253, 0.45);
+      background-color: rgba(20, 36, 66, 0.62);
+      color: #ffffff;
+    }
+
+    .frost-select option {
+      background-color: #0e1b33;
+      color: #f1f5f9;
+    }
+
+    /* 回复框外形：温润大圆角通透冰雾玻璃 */
+    .bubble-user {
+      background: linear-gradient(135deg, rgba(125, 196, 255, 0.34) 0%, rgba(162, 148, 252, 0.28) 100%);
+      border: 1px solid rgba(215, 238, 255, 0.38);
+      box-shadow:
+        0 10px 28px rgba(6, 14, 34, 0.20),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      color: #f8fafc;
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .bubble-ai {
+      background: linear-gradient(160deg, var(--bubble-ai-top) 0%, var(--bubble-ai-bot) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      box-shadow:
+        0 12px 32px rgba(4, 10, 26, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      color: #eef6ff;
+      border-radius: var(--radius-lg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    /* Markdown 优雅排版 */
+    .md-content {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+    .md-content p { margin: 0 0 0.55em 0; }
+    .md-content p:last-child { margin-bottom: 0; }
+    .md-content strong { color: #e0f2fe; font-weight: 600; }
+    .md-content code.inline-code {
+      background: rgba(186, 230, 253, 0.16);
+      border: 1px solid rgba(186, 230, 253, 0.22);
+      color: #bae6fd;
+      padding: 1px 6px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.88em;
+    }
+    .md-content pre.code-block {
+      margin: 10px 0;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(7, 14, 28, 0.68);
+      border: 1px solid rgba(186, 230, 253, 0.18);
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+    .md-content ul { margin: 4px 0 8px 0; padding-left: 18px; list-style: disc; }
+    .md-content h3, .md-content h4 { margin: 0.7em 0 0.35em 0; font-weight: 600; color: #f0f9ff; font-size: 1em; }
+    .md-content a.md-file-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 8px;
+      margin: 0 2px;
+      border-radius: 9999px;
+      background: rgba(125, 211, 252, 0.16);
+      border: 1px solid rgba(186, 230, 253, 0.30);
+      color: #bae6fd;
+      text-decoration: none;
+      font-size: 0.9em;
+      line-height: 1.45;
+      vertical-align: baseline;
+      cursor: pointer;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+    .md-content a.md-file-link:hover {
+      background: rgba(125, 211, 252, 0.28);
+      border-color: rgba(186, 230, 253, 0.58);
+      color: #ffffff;
+    }
+    .md-content a.md-file-link .md-line-tag {
+      font-size: 0.82em;
+      color: rgba(186, 230, 253, 0.72);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .md-content a.md-web-link {
+      color: #7dd3fc;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      text-decoration-color: rgba(125, 211, 252, 0.45);
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      transition: color 0.18s ease, text-decoration-color 0.18s ease;
+    }
+    .md-content a.md-web-link:hover {
+      color: #e0f2fe;
+      text-decoration-color: #e0f2fe;
+    }
+
+    #toastPill {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      z-index: 70;
+      padding: 7px 16px;
+      border-radius: 9999px;
+      background: rgba(14, 26, 48, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(186, 230, 253, 0.32);
+      box-shadow: 0 10px 28px rgba(3, 8, 22, 0.52);
+      color: #eef6ff;
+      font-size: 12.5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    #toastPill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .msg-actions { opacity: 0; transition: opacity 0.2s ease; }
+    .msg-group:hover .msg-actions { opacity: 1; }
+
+    .ai-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, rgba(165, 212, 255, 0.52), rgba(147, 175, 236, 0.38));
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      box-shadow: 0 0 16px rgba(186, 230, 253, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* 底部柔和多行自适应霜玻璃输入框（与气泡统一 16px） */
+    .composer-box {
+      border-radius: var(--radius-lg);
+      background: linear-gradient(180deg, rgba(20, 34, 62, 0.54) 0%, rgba(16, 28, 52, 0.48) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      box-shadow:
+        0 12px 32px rgba(4, 10, 26, 0.28),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: flex-end;
+      padding: 8px 10px 8px 18px;
+      gap: 10px;
+      transition: border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .composer-box:focus-within {
+      border-color: rgba(186, 230, 253, 0.62);
+      box-shadow:
+        0 14px 36px rgba(4, 10, 26, 0.36),
+        0 0 0 3px rgba(147, 197, 253, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .composer-input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: #f8fafc;
+      font-size: 14.5px;
+      line-height: 1.5;
+      padding: 6px 0;
+      max-height: 132px;
+      min-height: 36px;
+    }
+
+    .composer-input::placeholder {
+      color: rgba(219, 234, 254, 0.54);
+    }
+
+    .send-orb {
+      width: 38px;
+      height: 38px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, #bae6fd 0%, #c4b5fd 55%, #a5b4fc 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      box-shadow:
+        0 0 16px rgba(186, 230, 253, 0.68),
+        0 0 26px rgba(167, 139, 250, 0.48),
+        inset 0 1px 2px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 0.18s ease, box-shadow 0.22s ease, opacity 0.2s ease;
+    }
+
+    .send-orb:hover { transform: scale(1.06); }
+    .send-orb:active { transform: scale(0.95); }
+    .send-orb:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .send-orb.stopping {
+      background: linear-gradient(135deg, rgba(251, 113, 133, 0.85) 0%, rgba(244, 63, 94, 0.78) 100%);
+      border-color: rgba(255, 228, 230, 0.85);
+      box-shadow:
+        0 0 14px rgba(251, 113, 133, 0.55),
+        0 0 24px rgba(244, 63, 94, 0.32),
+        inset 0 1px 2px rgba(255, 255, 255, 0.45);
+    }
+
+    .top-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(241, 245, 249, 0.86);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .top-btn:hover {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    /* 底部参数栏工作区选择器（与模型/模式下拉框 100% 同风格轻盈幽灵态） */
+    .project-pill {
+      height: 29px;
+      max-width: 176px;
+      padding: 0 9px 0 10px;
+      border-radius: var(--radius-sm);
+      background: rgba(14, 26, 48, 0.34);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: rgba(238, 246, 255, 0.88);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .project-pill:hover, .project-pill.open {
+      background: rgba(20, 36, 66, 0.62);
+      border-color: rgba(186, 230, 253, 0.45);
+      color: #ffffff;
+    }
+
+    .project-pill .pill-chevron {
+      transition: transform 0.2s ease;
+    }
+
+    .project-pill.open .pill-chevron {
+      transform: rotate(180deg);
+    }
+
+    .project-popover {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 0;
+      width: 288px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(160deg, rgba(20, 36, 64, 0.92) 0%, rgba(12, 24, 46, 0.90) 100%);
+      backdrop-filter: blur(26px) saturate(145%);
+      -webkit-backdrop-filter: blur(26px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 20px 56px rgba(3, 8, 22, 0.62),
+        0 4px 16px rgba(6, 15, 36, 0.36),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      padding: 12px;
+      z-index: 35;
+      opacity: 0;
+      transform: translateY(6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .project-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .project-option {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: rgba(241, 245, 249, 0.84);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .project-option:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+    }
+
+    .project-option.active {
+      background: rgba(147, 197, 253, 0.18);
+      border-color: rgba(186, 230, 253, 0.32);
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .frost-scroll::-webkit-scrollbar { width: 5px; }
+    .frost-scroll::-webkit-scrollbar-track { background: transparent; }
+    .frost-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 9999px; }
+    .frost-scroll::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.38); }
+
+    /* 侧边栏会话滚动区：将滚动条右移贴近侧边栏边缘，同时保持会话卡片与上下模块右边缘对齐 */
+    .sidebar-scroll {
+      margin-right: -13px;
+      padding-right: 8px;
+      scrollbar-gutter: stable;
+    }
+
+    /* 左下角紧凑设置与额度入口按钮 */
+    .settings-trigger {
+      width: 100%;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.095) 0%, rgba(147, 197, 253, 0.08) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.19);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      padding: 10px 12px 9px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease, transform 0.15s ease;
+    }
+
+    .settings-trigger:hover {
+      background: linear-gradient(135deg, rgba(147, 197, 253, 0.19) 0%, rgba(167, 139, 250, 0.14) 100%);
+      border-color: rgba(186, 230, 253, 0.45);
+      box-shadow:
+        0 6px 20px rgba(6, 14, 34, 0.26),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .settings-trigger:active {
+      transform: scale(0.985);
+    }
+
+    .settings-icon-wrap {
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(147, 197, 253, 0.28) 0%, rgba(167, 139, 250, 0.20) 100%);
+      border: 1px solid rgba(219, 240, 255, 0.32);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    .settings-trigger:hover .settings-chevron {
+      transform: translateX(2px);
+      color: #ffffff;
+    }
+
+    .settings-chevron {
+      transition: transform 0.2s ease, color 0.2s ease;
+    }
+
+    .mini-quota-track {
+      width: 100%;
+      height: 3px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.12);
+      overflow: hidden;
+    }
+
+    .mini-quota-fill {
+      height: 100%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 100%);
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease;
+    }
+
+    /* 设置与额度霜玻璃弹窗 */
+    .settings-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(5, 11, 26, 0.52);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    .settings-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-modal {
+      width: min(740px, 92vw);
+      max-height: min(680px, 86vh);
+      border-radius: 22px;
+      background: linear-gradient(160deg, rgba(18, 33, 58, 0.90) 0%, rgba(11, 22, 42, 0.88) 100%);
+      backdrop-filter: blur(30px) saturate(145%);
+      -webkit-backdrop-filter: blur(30px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        0 32px 88px rgba(3, 8, 22, 0.72),
+        0 8px 24px rgba(6, 15, 36, 0.44),
+        inset 0 1px 0 rgba(255, 255, 255, 0.30);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: scale(0.96) translateY(10px);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .settings-overlay.open .settings-modal {
+      transform: scale(1) translateY(0);
+    }
+
+    .settings-tabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px;
+      border-radius: 13px;
+      background: rgba(6, 14, 28, 0.42);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+    }
+
+    .settings-tab-btn {
+      flex: 1;
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: rgba(186, 230, 253, 0.65);
+      background: transparent;
+      border: 1px solid transparent;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .settings-tab-btn:hover {
+      color: rgba(240, 249, 255, 0.92);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .settings-tab-btn.active {
+      color: #ffffff;
+      background: rgba(186, 230, 253, 0.14);
+      border-color: rgba(186, 230, 253, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(4, 12, 28, 0.28);
+    }
+
+    .settings-tab-panel {
+      display: none;
+    }
+
+    .settings-tab-panel.active {
+      display: block;
+      animation: frostFadeIn 0.2s ease;
+    }
+
+    @keyframes frostFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .settings-section-title {
+      font-size: 11.5px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      color: rgba(186, 230, 253, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .quota-group-card {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      padding: 16px 18px;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .quota-group-card:hover {
+      border-color: rgba(186, 230, 253, 0.22);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .quota-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(7, 15, 30, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .quota-fill {
+      height: 100%;
+      border-radius: 9999px;
+      transition: width 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .quota-fill.high, .mini-quota-fill.high {
+      background: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 100%);
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.42);
+    }
+
+    .quota-fill.mid, .mini-quota-fill.mid {
+      background: linear-gradient(90deg, #fcd34d 0%, #f59e0b 100%);
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.36);
+    }
+
+    .quota-fill.low, .mini-quota-fill.low {
+      background: linear-gradient(90deg, #fda4af 0%, #fb7185 100%);
+      box-shadow: 0 0 10px rgba(251, 113, 133, 0.42);
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .settings-row:hover {
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(186, 230, 253, 0.20);
+    }
+
+    /* 首次配置 / 登录霜玻璃专属卡片与按钮 */
+    .frost-onboarding-card {
+      grid-column: 1 / -1;
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(255, 255, 255, 0.075) 0%, rgba(148, 197, 255, 0.04) 100%);
+      border: 1px solid rgba(186, 230, 253, 0.20);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      padding: 24px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .frost-onboarding-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(186, 230, 253, 0.10);
+      border: 1px solid rgba(186, 230, 253, 0.24);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px rgba(4, 12, 28, 0.30);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(224, 242, 254, 0.92);
+      margin-bottom: 14px;
+    }
+
+    .btn-frost-primary {
+      height: 36px;
+      padding: 0 18px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.22) 0%, rgba(125, 211, 252, 0.14) 100%);
+      border: 1px solid rgba(224, 242, 254, 0.38);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px rgba(4, 12, 28, 0.28);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-frost-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, rgba(186, 230, 253, 0.30) 0%, rgba(125, 211, 252, 0.20) 100%);
+      border-color: rgba(224, 242, 254, 0.56);
+      transform: translateY(-1px);
+    }
+
+    .btn-frost-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-frost-ghost {
+      height: 36px;
+      padding: 0 16px;
+      border-radius: 11px;
+      background: rgba(255, 255, 255, 0.055);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: rgba(224, 242, 254, 0.86);
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .btn-frost-ghost:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.26);
+      color: #ffffff;
+    }
+
+    .btn-frost-ghost:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+    }
+
+    /* 可点击放大图片与全屏霜玻璃灯箱 */
+    .zoomable-img {
+      cursor: zoom-in;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .zoomable-img:hover {
+      border-color: rgba(186, 230, 253, 0.65);
+      box-shadow: 0 6px 20px rgba(4, 10, 26, 0.42);
+    }
+
+    .lightbox-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 10, 24, 0.80);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+      user-select: none;
+    }
+
+    .lightbox-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .lightbox-stage {
+      flex: 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 28px 24px 72px;
+    }
+
+    .lightbox-img {
+      max-width: 90vw;
+      max-height: 82vh;
+      object-fit: contain;
+      border-radius: 16px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 24px 72px rgba(2, 6, 18, 0.72);
+      transform-origin: center center;
+      transition: transform 0.16s ease-out;
+      cursor: zoom-in;
+      will-change: transform;
+    }
+
+    .lightbox-img.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+
+    .lightbox-bar {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border-radius: 9999px;
+      background: rgba(16, 30, 56, 0.78);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      box-shadow: 0 12px 32px rgba(3, 8, 22, 0.55);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .lightbox-overlay.open .lightbox-bar {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .lightbox-btn {
+      height: 28px;
+      min-width: 28px;
+      padding: 0 9px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(240, 249, 255, 0.92);
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+
+    .lightbox-btn:hover {
+      background: rgba(186, 230, 253, 0.22);
+      color: #ffffff;
+    }
+
+    @media (max-width: 767px) {
+      .glass-window { width: 96vw; height: 88vh; }
+      .glass-sidebar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        z-index: 30;
+        transform: translateX(-100%);
+        transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .glass-sidebar.open {
+        transform: translateX(0);
+        box-shadow: 12px 0 40px rgba(3, 8, 22, 0.55);
+      }
+      .sidebar-backdrop {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 25;
+        background: rgba(4, 10, 26, 0.36);
+        backdrop-filter: blur(2px);
+        -webkit-backdrop-filter: blur(2px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.22s ease;
+      }
+      .sidebar-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+    /* Electron 左上角内置紧凑双模式切换器 + 顶部透明拖拽区 */
+    .sidebar-brand-drag {
+      -webkit-app-region: drag;
+    }
+
+    body.in-electron .glass-main > header {
+      -webkit-app-region: drag;
+      height: 56px;
+      padding-top: 0;
+      padding-bottom: 0;
+      padding-right: 146px;
+    }
+
+    body.in-electron .glass-main > header button,
+    body.in-electron .glass-main > header .project-popover,
+    body.in-electron .glass-main > header .frost-lens-popover {
+      -webkit-app-region: no-drag;
+    }
+
+    /* Linear / Arc 级无框极光光刃切换器（零框线堆叠，极简轻盈） */
+    .sidebar-mode-switch {
+      position: relative;
+      width: 100%;
+      height: 36px;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: none;
+      display: none;
+      grid-template-columns: 1fr 1fr;
+      align-items: center;
+      margin-bottom: 13px;
+      -webkit-app-region: no-drag;
+    }
+
+    body.in-electron .sidebar-mode-switch {
+      display: grid;
+    }
+
+    .sidebar-mode-pill {
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      height: 2px;
+      width: 50%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, transparent 6%, #7dd3fc 35%, #a5f3fc 50%, #c4b5fd 68%, transparent 94%);
+      border: none;
+      box-shadow:
+        0 0 12px rgba(125, 211, 252, 0.85),
+        0 -4px 18px rgba(125, 211, 252, 0.35);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    /* 光刃上方极轻柔的一缕极光雾晕 */
+    .sidebar-mode-pill::before {
+      content: "";
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      bottom: 1px;
+      height: 22px;
+      background: radial-gradient(ellipse at 50% 100%, rgba(125, 211, 252, 0.20) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .sidebar-mode-switch.is-gemini .sidebar-mode-pill {
+      transform: translateX(100%);
+    }
+
+    .sidebar-mode-btn {
+      position: relative;
+      z-index: 1;
+      height: 35px;
+      border: none;
+      background: transparent;
+      color: rgba(203, 213, 225, 0.56);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: color 0.22s ease;
+      padding: 0;
+    }
+
+    .sidebar-mode-btn:hover { color: rgba(241, 245, 249, 0.90); }
+    .sidebar-mode-btn.active {
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(186, 230, 253, 0.55);
+    }
+    .sidebar-mode-btn svg { width: 13.5px; height: 13.5px; flex-shrink: 0; opacity: 0.7; transition: opacity 0.22s ease, color 0.22s ease; }
+    .sidebar-mode-btn.active svg { opacity: 1; color: #bae6fd; filter: drop-shadow(0 0 8px rgba(125, 211, 252, 0.75)); }
+
+    .island-dot {
+      width: 5.5px;
+      height: 5.5px;
+      border-radius: 9999px;
+      background: #7dd3fc;
+      box-shadow: 0 0 8px #7dd3fc;
+      display: none;
+    }
+    .island-dot.show { display: inline-block; }
+
+    /* ===== 1. VisionOS 级跟随鼠标冰晶镜面高光 ===== */
+    .new-chat-btn,
+    .nav-item,
+    .bubble-ai,
+    .composer-box,
+    .welcome-chip {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .new-chat-btn::before,
+    .nav-item::before,
+    .bubble-ai::before,
+    .composer-box::before,
+    .welcome-chip::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: radial-gradient(
+        220px circle at var(--mx, -200px) var(--my, -200px),
+        rgba(186, 230, 253, 0.16),
+        rgba(167, 139, 250, 0.06) 42%,
+        transparent 70%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .new-chat-btn:hover::before,
+    .nav-item:hover::before,
+    .bubble-ai:hover::before,
+    .composer-box:hover::before,
+    .welcome-chip:hover::before {
+      opacity: 1;
+    }
+
+    .new-chat-btn > *,
+    .nav-item > *,
+    .bubble-ai > *,
+    .composer-box > *,
+    .welcome-chip > * {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== 2. AI 思考/流式输出的极光流光边框 ===== */
+    @property --aurora-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    .bubble-ai.is-streaming {
+      border-color: transparent;
+      box-shadow:
+        0 12px 34px rgba(4, 10, 26, 0.34),
+        0 0 22px rgba(125, 211, 252, 0.18);
+    }
+
+    .bubble-ai.is-streaming::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.5px;
+      background: conic-gradient(
+        from var(--aurora-angle),
+        rgba(94, 234, 212, 0.85),
+        rgba(125, 211, 252, 0.78),
+        rgba(196, 181, 253, 0.72),
+        rgba(125, 211, 252, 0.12) 45%,
+        rgba(94, 234, 212, 0.85)
+      );
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      animation: auroraRimSpin 3.4s linear infinite;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    @keyframes auroraRimSpin {
+      to { --aurora-angle: 360deg; }
+    }
+
+    .ai-avatar.is-thinking {
+      animation: avatarBreath 1.8s ease-in-out infinite;
+    }
+
+    @keyframes avatarBreath {
+      0%, 100% { box-shadow: 0 0 14px rgba(125, 211, 252, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.55); transform: scale(1); }
+      50% { box-shadow: 0 0 26px rgba(94, 234, 212, 0.85), 0 0 38px rgba(167, 139, 250, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.8); transform: scale(1.06); }
+    }
+
+    /* ===== 3. 雪夜空态极简浮光舞台（方案 A：呼吸感 · 秩序感 · 轻量化） ===== */
+    .welcome-stage {
+      min-height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 36px 20px 56px;
+      animation: stageFadeIn 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes stageFadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .welcome-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 26px;
+      padding: 0 12px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(219, 240, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      font-size: 11.5px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: rgba(219, 240, 255, 0.78);
+      margin-bottom: 22px;
+    }
+
+    .welcome-title {
+      margin: 0 0 28px 0;
+      font-size: clamp(24px, 3vw, 31px);
+      font-weight: 300;
+      letter-spacing: 0.03em;
+      line-height: 1.3;
+      background: linear-gradient(180deg, #ffffff 0%, rgba(214, 236, 255, 0.84) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 20px rgba(6, 15, 36, 0.35));
+    }
+
+    .welcome-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      max-width: 620px;
+      margin-bottom: 26px;
+    }
+
+    .welcome-chip {
+      height: 36px;
+      padding: 0 15px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(219, 240, 255, 0.16);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: rgba(240, 249, 255, 0.86);
+      font-size: 12.5px;
+      font-weight: 400;
+      letter-spacing: 0.015em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      transition: border-color 0.2s ease, transform 0.18s ease, background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .welcome-chip:hover {
+      border-color: rgba(186, 230, 253, 0.44);
+      background: rgba(147, 197, 253, 0.14);
+      color: #ffffff;
+      box-shadow: 0 6px 20px rgba(6, 15, 36, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transform: translateY(-1.5px);
+    }
+
+    .welcome-chip svg {
+      width: 14px;
+      height: 14px;
+      color: rgba(186, 230, 253, 0.82);
+      flex-shrink: 0;
+    }
+
+    .welcome-footnote {
+      margin: 0;
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+      color: rgba(219, 240, 255, 0.42);
+    }
+
+    /* 顶部栏两端渐隐微光底线 + 860px 黄金阅读中轴 + 滚动边缘渐隐遮罩 */
+    .glass-main > header {
+      position: relative;
+      border-bottom: none !important;
+    }
+
+    .glass-main > header::after {
+      content: "";
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(215, 238, 255, 0.14) 18%, rgba(215, 238, 255, 0.14) 82%, transparent 100%);
+      pointer-events: none;
+    }
+
+    .sidebar-scroll {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 14px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 10px, #000 calc(100% - 14px), transparent 100%);
+      padding-top: 6px;
+      padding-bottom: 10px;
+    }
+
+    #messageList {
+      -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+      mask-image: linear-gradient(to bottom, transparent 0%, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    }
+
+    #messageList > .msg-group,
+    #messageList > .welcome-stage,
+    .composer-container {
+      width: 100%;
+      max-width: 860px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    /* ===== 顶部无框幽灵线性图标组（Ghost Icon Toolbar） ===== */
+    .toolbar-divider {
+      width: 1px;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.14);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .ghost-icon-btn {
+      width: 32px;
+      height: 32px;
+      padding: 0;
+      border-radius: var(--radius-sm);
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(219, 234, 254, 0.86);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .ghost-icon-btn:hover,
+    .ghost-icon-btn.open {
+      background: rgba(255, 255, 255, 0.10);
+      color: #ffffff;
+    }
+
+    .ghost-icon-btn.audio-on {
+      background: rgba(125, 211, 252, 0.16);
+      color: #bae6fd;
+      box-shadow: 0 0 12px rgba(125, 211, 252, 0.22);
+    }
+
+    .ghost-icon-btn.danger:hover {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fda4af;
+    }
+
+    .ghost-icon-btn svg {
+      width: 16.5px;
+      height: 16.5px;
+      stroke-width: 1.45;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frost-lens-toast {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: rgba(10, 20, 40, 0.86);
+      border: 1px solid rgba(186, 230, 253, 0.35);
+      color: #e0f2fe;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 40;
+    }
+
+    .frost-lens-toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .frost-lens-popover {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 242px;
+      border-radius: var(--radius-lg);
+      background: linear-gradient(160deg, rgba(16, 30, 56, 0.84) 0%, rgba(10, 20, 40, 0.82) 100%);
+      backdrop-filter: blur(22px) saturate(145%);
+      -webkit-backdrop-filter: blur(22px) saturate(145%);
+      border: 1px solid rgba(215, 238, 255, 0.24);
+      box-shadow:
+        0 18px 48px rgba(3, 8, 22, 0.56),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      padding: 13px 14px;
+      z-index: 38;
+      opacity: 0;
+      transform: translateY(-6px) scale(0.97);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .frost-lens-popover.open {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .frost-preset-btn {
+      flex: 1;
+      height: 28px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: rgba(219, 234, 254, 0.82);
+      font-size: 11.5px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .frost-preset-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+    }
+
+    .frost-preset-btn.active {
+      background: linear-gradient(135deg, rgba(125, 211, 252, 0.30), rgba(167, 139, 250, 0.26));
+      border-color: rgba(186, 230, 253, 0.50);
+      color: #ffffff;
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.22);
+    }
+
+    .frost-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 4px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, rgba(186, 230, 253, 0.22), rgba(125, 211, 252, 0.55));
+      outline: none;
+      cursor: pointer;
+    }
+
+    .frost-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      background: #e0f2fe;
+      border: 2px solid #7dd3fc;
+      box-shadow: 0 0 10px rgba(125, 211, 252, 0.8);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center">
+  <!-- 1:1 高清雪夜极光壁纸 -->
+  <div class="wallpaper-bg"></div>
+  <!-- 极光呼吸流光层 -->
+  <div class="aurora-breathe"></div>
+  <!-- 动态六角冰晶雪花 + Bokeh 景深飘雪层（前景轻雪） -->
+  <canvas id="snowCanvas"></canvas>
+
+  <!-- 沉浸赏雪退出栏 -->
+  <div id="immersiveBar">
+    <span>☾ 正在静谧赏雪</span>
+    <button id="btnExitImmersive" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition">
+      返回窗口
+    </button>
+  </div>
+
+  <!-- 居中悬浮客户端 GUI 主窗口 -->
+  <div class="glass-window">
+    <!-- 左侧霜雪导航栏 -->
+    <aside id="sidebar" class="glass-sidebar">
+      <!-- 品牌标识（可拖动窗口） -->
+      <div class="sidebar-brand-drag flex items-center gap-2.5 mt-0.5 mb-3.5 px-0.5">
+        <svg class="w-7 h-7 text-sky-100 drop-shadow-[0_0_10px_rgba(186,230,253,0.85)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+          <path d="M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5M4.5 9.5L7 12l-2.5 2.5M19.5 9.5L17 12l2.5 2.5"/>
+        </svg>
+        <div class="leading-tight">
+          <div class="text-[19px] font-semibold tracking-tight text-white">Antigravity</div>
+          <div class="text-[11px] text-sky-200/70">冬日雪夜 · 哈基米</div>
+        </div>
+      </div>
+
+      <!-- 左上角内置双模式切换（工作区 / Gemini 网页） -->
+      <nav id="workFrostIsland" class="sidebar-mode-switch" aria-label="视图切换">
+        <span class="sidebar-mode-pill"></span>
+        <button id="islandTabWork" type="button" class="sidebar-mode-btn active" title="本地工作区 (Ctrl+1)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+          </svg>
+          <span>工作区</span>
+        </button>
+        <button id="islandTabGemini" type="button" class="sidebar-mode-btn" title="切换到 Gemini 网页版 (Ctrl+2)">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+          </svg>
+          <span>Gemini</span>
+          <span id="islandGeminiDot" class="island-dot"></span>
+        </button>
+      </nav>
+
+      <!-- 新建对话按钮（SVG 精准居中） -->
+      <button id="btnNewChat" class="new-chat-btn mb-3.5">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M12 5v14M5 12h14"/>
+        </svg>
+        <span>新建对话</span>
+      </button>
+
+      <!-- 会话列表区（本地会话 + 本机官方历史对话） -->
+      <div class="flex-1 overflow-y-auto frost-scroll sidebar-scroll space-y-3.5">
+        <div>
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[12px] font-medium text-sky-100/60 tracking-[0.04em]">我的对话</span>
+            <span id="sidebarProjectTag" class="text-[10.5px] text-sky-200/55 truncate max-w-[110px]" title="当前项目专属对话"></span>
+          </div>
+          <nav id="sessionList" class="space-y-1"></nav>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between px-2 mb-1.5">
+            <span class="text-[12px] font-medium text-sky-100/60 tracking-[0.04em]">本机历史对话</span>
+            <button id="btnRefreshHistory" type="button" class="inline-flex items-center gap-1 text-[11.5px] font-medium text-sky-200/70 hover:text-white px-1.5 py-0.5 rounded-md hover:bg-white/10 transition cursor-pointer" title="刷新本机历史对话">
+              <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+              </svg>
+              <span>刷新</span>
+            </button>
+          </div>
+          <nav id="historyList" class="space-y-1">
+            <div class="text-[11.5px] text-sky-200/45 px-2 py-1">正在加载历史…</div>
+          </nav>
+        </div>
+      </div>
+
+      <!-- 左下角：紧凑「设置与额度」入口按钮（点击展开霜玻璃设置面板） -->
+      <button id="btnOpenSettings" type="button" class="settings-trigger mt-3" title="打开设置与额度面板">
+        <div class="flex items-center justify-between gap-2.5 w-full">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="settings-icon-wrap">
+              <svg class="w-4 h-4 text-sky-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <div class="min-w-0 text-left">
+              <div class="text-[12.5px] font-medium text-white/95 leading-tight">设置与额度</div>
+              <div id="sidebarQuotaSummary" class="text-[10.5px] text-sky-200/70 truncate mt-0.5">点击查看额度与偏好</div>
+            </div>
+          </div>
+          <svg class="w-4 h-4 text-sky-200/65 shrink-0 settings-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18l6-6-6-6"/>
+          </svg>
+        </div>
+        <div class="mini-quota-track mt-2">
+          <div id="sidebarQuotaBar" class="mini-quota-fill high" style="width: 0%"></div>
+        </div>
+      </button>
+    </aside>
+
+    <!-- 窄屏侧边栏遮罩层（点击空白处立刻收起侧边栏） -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- 右侧主聊天区 -->
+    <main class="glass-main">
+      <!-- 顶部对话标题栏 -->
+      <header class="px-5 sm:px-6 py-3 border-b border-white/15 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <button id="btnMobileMenu" class="md:hidden p-1.5 rounded-lg bg-white/15 text-white cursor-pointer" aria-label="打开菜单">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+          </button>
+          <div class="flex items-center gap-2.5 min-w-0 max-w-[360px] sm:max-w-[480px] lg:max-w-[580px]">
+            <h1 id="chatTitle" class="text-[14.5px] font-semibold text-white/95 leading-none truncate">冬日雪夜</h1>
+            <div class="inline-flex items-center gap-1.5 px-2 py-1 rounded-full bg-white/[0.06] text-[11px] text-sky-100/75 shrink-0 leading-none">
+              <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.9)]"></span>
+              <span id="statusText">冬日雪夜 AI 助手</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-0.5 shrink-0">
+            <!-- 冰晶光圈（Frost Lens）：经典半明半透圆，一眼秒懂透明度调节，滚轮旋转如月相流转 -->
+            <div class="relative" id="frostLensWrap">
+              <button id="btnFrostLens" type="button" class="ghost-icon-btn" title="透明度调节：悬停滚轮实时微调，点击展开预设">
+                <svg id="frostLensIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <path d="M12 3a9 9 0 0 1 0 18V3z" fill="currentColor" fill-opacity="0.32" stroke="none"/>
+                  <line x1="12" y1="3" x2="12" y2="21"/>
+                </svg>
+                <span id="frostLensToast" class="frost-lens-toast">微霜雾 30%</span>
+              </button>
+
+              <div id="frostLensPopover" class="frost-lens-popover" role="dialog" aria-label="冰晶光圈透明度调节">
+                <div class="flex items-center justify-between mb-2.5">
+                  <span class="text-[12px] font-medium text-white/92">冰晶光圈 · 雾感调节</span>
+                  <span id="frostLevelText" class="text-[11.5px] text-sky-200/85 tabular-nums">30%</span>
+                </div>
+                <div class="flex items-center gap-1.5 mb-3">
+                  <button type="button" class="frost-preset-btn" data-frost-preset="10">极清透</button>
+                  <button type="button" class="frost-preset-btn active" data-frost-preset="30">微霜雾</button>
+                  <button type="button" class="frost-preset-btn" data-frost-preset="80">深雪夜</button>
+                </div>
+                <input id="frostSlider" type="range" min="0" max="100" step="1" value="30" class="frost-slider" />
+                <div class="flex items-center justify-between mt-1.5 text-[10.5px] text-sky-200/50">
+                  <span>透明赏雪</span>
+                  <span>滚轮悬停图标也可微调</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 冬夜微音（保持完整清晰的视觉体量） -->
+            <button id="btnAmbientAudio" type="button" class="ghost-icon-btn" title="冬夜微音：开启或关闭落雪微风白噪音">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path id="audioWave1" d="M15.54 8.46a5 5 0 0 1 0 7.07" opacity="0.65"/>
+                <path id="audioWave2" d="M19.07 4.93a10 10 0 0 1 0 14.14" opacity="0.45"/>
+              </svg>
+            </button>
+
+            <!-- 沉浸赏雪 -->
+            <button id="btnImmersive" type="button" class="ghost-icon-btn" title="沉浸赏雪：隐藏窗口纯粹欣赏雪夜">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+              </svg>
+            </button>
+
+            <!-- 清空当前对话（弱化防误触） -->
+            <button id="btnClearChat" type="button" class="ghost-icon-btn danger" title="清空当前对话内容">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                <path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
+              </svg>
+            </button>
+
+            <span class="toolbar-divider !ml-1.5" aria-hidden="true"></span>
+        </div>
+      </header>
+
+      <!-- 消息流 -->
+      <section id="messageList" class="flex-1 overflow-y-auto frost-scroll px-5 sm:px-8 py-5 space-y-5"></section>
+
+      <!-- 底部：860px 黄金中轴对齐的参数栏 + 多行自适应输入框 -->
+      <footer class="px-5 sm:px-8 pb-5 pt-1.5 shrink-0">
+        <div class="composer-container space-y-2">
+        <!-- 项目工作区 + 模型选择 + 模式选择（同风格统一参数栏） -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- 工作区选择器（向上展开浮层，与下方下拉框同风格） -->
+            <div class="relative" id="projectPopoverWrap">
+              <button id="btnProjectPopover" type="button" class="project-pill" title="切换当前项目工作区">
+                <svg class="w-3.5 h-3.5 text-sky-200/85 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+                </svg>
+                <span id="projectPillName" class="truncate">工作区</span>
+                <svg class="w-3 h-3 text-sky-200/75 shrink-0 pill-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 9l6 6 6-6"/>
+                </svg>
+              </button>
+
+              <div id="projectPopover" class="project-popover">
+                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/12">
+                  <div class="min-w-0">
+                    <div class="text-[11px] text-sky-200/60 tracking-wide">当前工作区</div>
+                    <div id="projectPathLabel" class="text-[11.5px] text-white/90 truncate mt-0.5" title="">加载中…</div>
+                  </div>
+                  <div class="flex items-center gap-1 shrink-0">
+                    <button id="btnToggleNewProject" type="button" class="text-[11px] text-sky-100 px-2 py-1 rounded-lg bg-sky-400/24 hover:bg-sky-400/38 border border-sky-200/32 transition cursor-pointer" title="自动创建新项目文件夹">
+                      + 新建
+                    </button>
+                    <button id="btnPickProject" type="button" class="text-[11px] text-sky-100/90 px-2 py-1 rounded-lg bg-white/8 hover:bg-white/16 border border-white/16 transition cursor-pointer" title="打开已有项目目录">
+                      打开
+                    </button>
+                  </div>
+                </div>
+
+                <!-- 新建项目折叠表单 -->
+                <div id="newProjectForm" class="hidden mt-2.5 p-2 rounded-xl bg-slate-950/45 border border-sky-200/20 space-y-2">
+                  <div class="flex items-center gap-1.5">
+                    <input id="newProjectNameInput" type="text" placeholder="输入新项目名称…" class="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-slate-900/75 border border-white/18 text-[12px] text-white outline-none focus:border-sky-300/60" />
+                    <button id="btnCreateProjectConfirm" type="button" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-sky-400/30 hover:bg-sky-400/45 border border-sky-200/40 text-white cursor-pointer transition">创建</button>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 text-[10.5px] text-sky-200/60">
+                    <span id="newProjectParentLabel" class="truncate" title="">默认目录：~/HakimiProjects</span>
+                    <button id="btnPickNewProjectParent" type="button" class="shrink-0 text-sky-300/85 hover:text-white cursor-pointer transition">改位置</button>
+                  </div>
+                  <div id="newProjectError" class="hidden text-[11px] text-rose-300"></div>
+                </div>
+
+                <div class="mt-2.5">
+                  <div class="text-[10.5px] text-sky-200/55 px-1.5 mb-1 tracking-wider">最近项目</div>
+                  <div id="projectList" class="space-y-0.5 max-h-36 overflow-y-auto frost-scroll"></div>
+                </div>
+
+                <div class="mt-2.5 pt-2 border-t border-white/12">
+                  <button id="btnToggleFiles" type="button" class="w-full flex items-center justify-between px-1.5 py-1 rounded-lg hover:bg-white/8 text-[11.5px] text-sky-200/80 hover:text-white transition cursor-pointer">
+                    <span>浏览项目文件</span>
+                    <span id="filesToggleHint" class="text-[10.5px] text-sky-200/55">展开</span>
+                  </button>
+                  <div id="projectFilesPanel" class="hidden mt-1.5 max-h-40 overflow-y-auto frost-scroll space-y-0.5 text-[11.5px] text-sky-100/85"></div>
+                </div>
+              </div>
+            </div>
+
+            <select id="modelSelect" class="frost-select" title="切换 Pro 订阅模型">
+              <option value="gemini-4-neon-medium">Gemini 4 Neon (Medium)</option>
+            </select>
+            <select id="modeSelect" class="frost-select" title="切换 Agent 执行模式">
+              <option value="auto">自动模式 (Auto)</option>
+              <option value="plan">规划问答 (Plan)</option>
+              <option value="accept-edits">自动编辑 (Accept Edits)</option>
+              <option value="turbo">完全放行 (Turbo · 允许命令/改文件)</option>
+            </select>
+          </div>
+          <span id="convBadge" class="text-[11px] text-sky-200/55 hidden sm:inline">新会话</span>
+        </div>
+
+        <!-- 粘贴/拖拽图片预览区 -->
+        <div id="pendingImagesBar" class="hidden flex flex-wrap items-center gap-2 px-1"></div>
+
+        <form id="chatForm" class="composer-box">
+          <textarea
+            id="chatInput"
+            rows="1"
+            placeholder="在雪夜里问点什么…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）"
+            class="composer-input frost-scroll"
+          ></textarea>
+          <button type="submit" id="btnSend" class="send-orb mb-0.5" title="发送消息">
+            <svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+            </svg>
+          </button>
+        </form>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <!-- 设置与额度霜玻璃弹窗 -->
+  <div id="settingsOverlay" class="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="settings-modal">
+      <!-- 顶部栏 -->
+      <div class="px-6 pt-5 pb-4 border-b border-white/12 shrink-0 space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="settings-icon-wrap">
+              <svg class="w-4 h-4 text-sky-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <h2 id="settingsModalTitle" class="text-[16px] font-semibold text-white leading-tight tracking-tight">设置与额度</h2>
+              <div id="usageUpdatedAt" class="text-[11.5px] text-sky-200/58 mt-0.5">实时同步本机 Antigravity 账号状态</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnRefreshUsage" type="button" class="top-btn inline-flex items-center gap-1.5" title="立即刷新账号额度">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+                <path d="M21 3v6h-6"/>
+              </svg>
+              <span>刷新额度</span>
+            </button>
+            <button id="btnCloseSettings" type="button" class="w-8 h-8 rounded-xl bg-white/7 hover:bg-white/16 border border-white/14 text-sky-100/85 hover:text-white flex items-center justify-center cursor-pointer transition" aria-label="关闭设置">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                <path d="M18 6L6 18M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 分栏导航 -->
+        <div class="settings-tabs" role="tablist" aria-label="设置分组">
+          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-tab="quota">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 20V10M12 20V4M6 20v-6"/>
+            </svg>
+            <span>额度与账号</span>
+          </button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="appearance">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
+            </svg>
+            <span>雪夜氛围</span>
+          </button>
+          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="engine">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="4" width="16" height="16" rx="3"/>
+              <path d="M9 9h6v6H9z"/>
+            </svg>
+            <span>引擎与关于</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 内容区 -->
+      <div class="flex-1 overflow-y-auto frost-scroll px-6 py-5">
+        <!-- Tab 1: 额度与账号 -->
+        <div id="settingsTabQuota" class="settings-tab-panel active space-y-5" role="tabpanel">
+          <section>
+            <div class="settings-section-title">
+              <span>账号额度用量</span>
+              <span id="usageStatusTag" class="text-[10.5px] px-2.5 py-0.5 rounded-full bg-sky-400/12 border border-sky-200/22 text-sky-100/90">同步中</span>
+            </div>
+            <div id="usageContent" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+              <div class="quota-group-card md:col-span-2 text-[12.5px] text-sky-200/65 text-center py-8">正在获取实时额度信息…</div>
+            </div>
+            <p id="usageHint" class="text-[11.5px] text-sky-200/50 leading-relaxed mt-3 px-0.5">
+              同组模型共享 5 小时与每周额度，消耗与任务 Token 用量成正比；额度会随窗口时间自动刷新。
+            </p>
+          </section>
+
+          <section>
+            <div class="settings-section-title">
+              <span>运行环境</span>
+            </div>
+            <div class="quota-group-card grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-[12px]">
+              <div class="flex items-center justify-between gap-3 min-w-0">
+                <span class="text-sky-200/58 shrink-0">CLI 后端</span>
+                <span id="settingsAgyStatus" class="text-sky-100/92 truncate">检测中…</span>
+              </div>
+              <div class="flex items-center justify-between gap-3 min-w-0">
+                <span class="text-sky-200/58 shrink-0">当前工作区</span>
+                <span id="settingsWorkspacePath" class="text-sky-100/88 truncate" title="">-</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- Tab 2: 雪夜氛围与视觉偏好 -->
+        <div id="settingsTabAppearance" class="settings-tab-panel space-y-3" role="tabpanel">
+          <div class="settings-section-title">
+            <span>雪夜氛围与界面偏好</span>
+          </div>
+          <div class="space-y-3">
+            <div class="settings-row">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                    <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-[13.5px] text-white/94 font-medium">漫天飘雪</div>
+                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">开启背景六角冰晶雪花与景深飘落效果</div>
+                </div>
+              </div>
+              <button id="toggleSnow" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关漫天飘雪"></button>
+            </div>
+
+            <div class="settings-row">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 16c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5"/>
+                    <path d="M5 12c2-3.2 4.3-4.8 7-4.8s5 1.6 7 4.8" opacity="0.65"/>
+                    <path d="M3 20h18" opacity="0.45"/>
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-[13.5px] text-white/94 font-medium">流光极光</div>
+                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">开启极光微动呼吸叠加层与色彩饱和度</div>
+                </div>
+              </div>
+              <button id="toggleAurora" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关流光极光"></button>
+            </div>
+
+            <div class="settings-row">
+              <div class="flex items-center gap-3">
+                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-[13.5px] text-white/94 font-medium">沉浸赏雪模式</div>
+                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">暂时收起主窗口，纯粹欣赏冬日雪夜壁纸</div>
+                </div>
+              </div>
+              <button id="btnModalImmersive" type="button" class="top-btn">进入赏雪</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 引擎与关于 -->
+        <div id="settingsTabEngine" class="settings-tab-panel space-y-5" role="tabpanel">
+          <section>
+            <div class="settings-section-title">
+              <span>AI 对话引擎</span>
+              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11.5px] text-sky-300/80 hover:text-white transition">免费领 Gemini Key ↗</a>
+            </div>
+            <div class="quota-group-card space-y-3.5 text-[12.5px]">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <div class="text-white/92 font-medium">当前引擎</div>
+                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">可自由切换 Antigravity Pro 订阅或自带 Gemini API Key</div>
+                </div>
+                <select id="engineSelect" class="frost-select !max-w-[230px] shrink-0">
+                  <option value="agy">Antigravity Pro (agy CLI)</option>
+                  <option value="gemini-api">Gemini API Key（自带 Key）</option>
+                </select>
+              </div>
+              <div id="geminiKeyConfig" class="hidden space-y-3 pt-3 border-t border-white/10">
+                <div class="space-y-1.5">
+                  <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/72">Gemini API Key（仅保存在本机用户目录）</label>
+                  <input
+                    id="geminiApiKeyInput"
+                    type="password"
+                    placeholder="AIzaSy..."
+                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950/55 border border-white/16 text-[12.5px] text-white outline-none focus:border-sky-300/60 transition"
+                  />
+                </div>
+                <div class="space-y-1.5">
+                  <label for="geminiBaseUrlInput" class="block text-[11.5px] text-sky-200/72">API Base URL（留空默认官方地址）</label>
+                  <input
+                    id="geminiBaseUrlInput"
+                    type="text"
+                    placeholder="https://generativelanguage.googleapis.com"
+                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950/55 border border-white/16 text-[12.5px] text-white outline-none focus:border-sky-300/60 transition"
+                  />
+                </div>
+                <div class="flex items-center justify-between pt-1">
+                  <span id="geminiSaveHint" class="text-[11.5px] text-emerald-300/85"></span>
+                  <button id="btnSaveGeminiConfig" type="button" class="btn-frost-primary !h-8 !px-4 !text-[12px]">保存配置</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section>
+            <div class="settings-section-title">
+              <span>关于与开源</span>
+            </div>
+            <div class="quota-group-card flex items-center justify-between gap-4 text-[12px]">
+              <div>
+                <div class="text-white/92 font-medium">Hakimi Winter Night</div>
+                <div class="text-[11.5px] text-sky-200/55 mt-0.5">开源许可协议 GPL-3.0</div>
+              </div>
+              <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="btn-frost-ghost !h-8 !px-3.5 !text-[12px]">
+                <span>innocence-Cyang · v1.0.6 ↗</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 全屏图片放大预览灯箱 -->
+  <div id="imageLightbox" class="lightbox-overlay" role="dialog" aria-modal="true" aria-label="图片放大预览">
+    <div id="lightboxStage" class="lightbox-stage">
+      <img id="lightboxImg" class="lightbox-img" src="" alt="放大预览图片" draggable="false" />
+    </div>
+    <div class="lightbox-bar">
+      <button id="btnZoomOut" type="button" class="lightbox-btn" title="缩小">−</button>
+      <button id="btnZoomReset" type="button" class="lightbox-btn tabular-nums" title="点击复位 100%">100%</button>
+      <button id="btnZoomIn" type="button" class="lightbox-btn" title="放大">+</button>
+      <a id="btnOpenRawImg" href="#" target="_blank" rel="noopener" class="lightbox-btn" title="在新标签页打开原图">原图</a>
+      <button id="btnCloseLightbox" type="button" class="lightbox-btn" title="关闭 (Esc)">✕</button>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toastPill" role="status" aria-live="polite"></div>
+
+  <script>
+    // ================= 1. 精致六角冰晶雪花 + Bokeh 景深飘雪引擎 =================
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = window.innerWidth;
+    let H = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const flakes = [];
+    const FLAKE_COUNT = 88;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function createFlake(randomY = true) {
+      const r = Math.random();
+      const kind = r < 0.68 ? 0 : r < 0.88 ? 1 : 2;
+      return {
+        kind,
+        x: Math.random() * W,
+        y: randomY ? Math.random() * H : -20,
+        size: kind === 0 ? (Math.random() * 1.6 + 0.8) : kind === 1 ? (Math.random() * 7 + 4) : (Math.random() * 4.5 + 4.5),
+        speedY: kind === 0 ? (Math.random() * 0.55 + 0.3) : kind === 1 ? (Math.random() * 0.4 + 0.22) : (Math.random() * 0.65 + 0.4),
+        drift: (Math.random() - 0.5) * 0.35,
+        swayAmp: Math.random() * 0.6 + 0.2,
+        swayFreq: Math.random() * 0.015 + 0.006,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI,
+        rotSpeed: (Math.random() - 0.5) * 0.012,
+        alpha: kind === 0 ? (Math.random() * 0.5 + 0.35) : kind === 1 ? (Math.random() * 0.18 + 0.10) : (Math.random() * 0.45 + 0.32)
+      };
+    }
+
+    function drawCrystal(x, y, radius, rotation, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rotation);
+      ctx.strokeStyle = `rgba(235, 246, 255, ${alpha})`;
+      ctx.lineWidth = 1;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, -radius);
+        ctx.moveTo(0, -radius * 0.55);
+        ctx.lineTo(-radius * 0.28, -radius * 0.78);
+        ctx.moveTo(0, -radius * 0.55);
+        ctx.lineTo(radius * 0.28, -radius * 0.78);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    for (let i = 0; i < FLAKE_COUNT; i++) flakes.push(createFlake(true));
+
+    // 指尖许愿流星系统
+    const meteors = [];
+    function spawnMeteor(startX, startY) {
+      const x = startX ?? (W * 0.25 + Math.random() * W * 0.65);
+      const y = startY ?? (H * 0.04 + Math.random() * H * 0.26);
+      const angle = Math.PI * 0.72 + (Math.random() * 0.14 - 0.07);
+      const speed = 11 + Math.random() * 5;
+      meteors.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: 110 + Math.random() * 80,
+        life: 1,
+        decay: 0.017 + Math.random() * 0.008
+      });
+    }
+
+    let tick = 0;
+    function loop() {
+      tick++;
+      ctx.clearRect(0, 0, W, H);
+
+      // 偶发远景流星
+      if (Math.random() < 0.0006 && meteors.length < 2) {
+        spawnMeteor();
+      }
+      for (let i = meteors.length - 1; i >= 0; i--) {
+        const m = meteors[i];
+        m.x += m.vx;
+        m.y += m.vy;
+        m.life -= m.decay;
+        if (m.life <= 0) {
+          meteors.splice(i, 1);
+          continue;
+        }
+        const norm = Math.hypot(m.vx, m.vy);
+        const tx = m.x - (m.vx / norm) * m.length;
+        const ty = m.y - (m.vy / norm) * m.length;
+        const grad = ctx.createLinearGradient(m.x, m.y, tx, ty);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${m.life})`);
+        grad.addColorStop(0.35, `rgba(186, 230, 253, ${m.life * 0.68})`);
+        grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(m.x, m.y);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+
+        ctx.fillStyle = `rgba(255, 255, 255, ${m.life})`;
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      for (const f of flakes) {
+        f.y += f.speedY;
+        f.x += f.drift + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
+        f.rot += f.rotSpeed;
+        if (f.y > H + 24) { f.y = -18; f.x = Math.random() * W; }
+        if (f.x > W + 24) f.x = -18;
+        if (f.x < -24) f.x = W + 18;
+
+        if (f.kind === 0) {
+          ctx.fillStyle = `rgba(240, 249, 255, ${f.alpha})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (f.kind === 1) {
+          const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size);
+          g.addColorStop(0, `rgba(235, 246, 255, ${f.alpha})`);
+          g.addColorStop(0.55, `rgba(205, 232, 255, ${f.alpha * 0.45})`);
+          g.addColorStop(1, 'rgba(205, 232, 255, 0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          drawCrystal(f.x, f.y, f.size, f.rot, f.alpha);
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+
+    // ================= 2. Markdown 渲染 =================
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function renderMarkdown(text) {
+      if (!text) return '';
+      const codeBlocks = [];
+      const inlineTokens = [];
+      let safe = escapeHtml(text);
+
+      safe = safe.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push(`<pre class="code-block"><code>${code.trimEnd()}</code></pre>`);
+        return `__CODE_BLOCK_${idx}__`;
+      });
+
+      safe = safe.replace(/`([^`\n]+)`/g, (_, code) => {
+        const idx = inlineTokens.length;
+        inlineTokens.push(`<code class="inline-code">${code}</code>`);
+        return `__INLINE_TOKEN_${idx}__`;
+      });
+
+      // 解析 Markdown 链接：[文字](file:///...) 与 [文字](https://...)
+      safe = safe.replace(/\[([^\]]+)\]\(((?:file:\/\/|https?:\/\/)[^)\s]+)\)/gi, (_, label, url) => {
+        const idx = inlineTokens.length;
+        if (/^file:\/\//i.test(url)) {
+          const lineMatch = url.match(/#(L\d+(?:-L?\d+)?)$/i);
+          const lineTag = lineMatch ? `<span class="md-line-tag">${lineMatch[1]}</span>` : '';
+          let decodedPath = url;
+          try {
+            decodedPath = decodeURIComponent(url.replace(/^file:\/\/\//i, '').replace(/#.*$/, ''));
+          } catch {}
+          const linkIcon = '<svg class="w-3 h-3 shrink-0 opacity-85" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+          inlineTokens.push(`<a href="#" class="md-file-link" data-open-local="${url.replace(/"/g, '&quot;')}" title="${escapeHtml(decodedPath)}&#10;左键直接打开 · 右键打开文件所在地">${linkIcon}<span>${label}</span>${lineTag}</a>`);
+        } else {
+          inlineTokens.push(`<a href="${url.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="md-web-link">${label}</a>`);
+        }
+        return `__INLINE_TOKEN_${idx}__`;
+      });
+
+      // 自动识别裸露的 http(s) 网址并转为可点击链接，同时防止超长 URL 撑破气泡
+      safe = safe.replace(/(https?:\/\/[^\s<>"'`]+)/gi, (rawUrl) => {
+        const idx = inlineTokens.length;
+        const cleanUrl = rawUrl.replace(/[.,;:!?，。；：！？]+$/, '');
+        const trailing = rawUrl.slice(cleanUrl.length);
+        inlineTokens.push(`<a href="${cleanUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="md-web-link">${cleanUrl}</a>${trailing}`);
+        return `__INLINE_TOKEN_${idx}__`;
+      });
+
+      safe = safe.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+
+      const paragraphs = safe.split(/\n{2,}/).map((block) => {
+        const trimmed = block.trim();
+        if (trimmed.startsWith('__CODE_BLOCK_')) return block;
+        const headingMatch = trimmed.match(/^#{2,4}\s+(.+)$/);
+        if (headingMatch && !trimmed.includes('\n')) {
+          return `<h3>${headingMatch[1]}</h3>`;
+        }
+        const lines = block.split('\n');
+        const isList = lines.every(l => /^\s*[-•*]\s+/.test(l));
+        if (isList) {
+          const items = lines.map(l => `<li>${l.replace(/^\s*[-•*]\s+/, '')}</li>`).join('');
+          return `<ul>${items}</ul>`;
+        }
+        return `<p>${block.replace(/\n/g, '<br/>')}</p>`;
+      }).join('');
+
+      return paragraphs
+        .replace(/__INLINE_TOKEN_(\d+)__/g, (_, i) => inlineTokens[Number(i)])
+        .replace(/__CODE_BLOCK_(\d+)__/g, (_, i) => codeBlocks[Number(i)]);
+    }
+
+    // ================= 3. 会话管理 + 本机历史对话 + 模型/模式切换 =================
+    const STORAGE_KEY = 'antigravity_winter_night_sessions_v3';
+    const PREF_KEY = 'antigravity_winter_night_prefs_v1';
+
+    const icons = {
+      sparkle: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/></svg>`,
+      history: `<svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`
+    };
+
+    const defaultSessions = [
+      {
+        id: 'winter-night',
+        title: '冬日雪夜',
+        conversationId: '',
+        messages: [
+          {
+            role: 'ai',
+            text: '欢迎来到 **Antigravity · 冬日雪夜 哈基米** ❄\n\n现在你可以直接在下方自由切换 **Pro 订阅模型**（Gemini 4 Neon / Carbon / Hydrogen / Claude 5.5 等）与 **执行模式**，并在左侧随时续聊 **本机历史对话**。今晚想聊些什么？'
+          }
+        ]
+      }
+    ];
+
+    function loadSessions() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch {}
+      return JSON.parse(JSON.stringify(defaultSessions));
+    }
+
+    let persistTimer = null;
+    function schedulePersistToDisk() {
+      if (location.protocol === 'file:') return;
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        persistTimer = null;
+        fetch('/api/client-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ sessions, prefs })
+        }).catch(() => {});
+      }, 220);
+    }
+
+    function saveSessions() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions)); } catch {}
+      schedulePersistToDisk();
+    }
+
+    function loadPrefs() {
+      try { return JSON.parse(localStorage.getItem(PREF_KEY) || '{}'); } catch { return {}; }
+    }
+
+    function savePrefs(nextPrefs) {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify(nextPrefs)); } catch {}
+      schedulePersistToDisk();
+    }
+
+    /**
+     * 启动时从本地 client-data.json 拉取并与当前浏览器 localStorage 智能合并，
+     * 既保证 Electron/Edge 跨端 100% 互通，又自动把旧浏览器里的对话迁移落盘
+     */
+    async function syncClientDataFromServer() {
+      if (location.protocol === 'file:') return;
+      try {
+        const resp = await fetch('/api/client-data');
+        const data = await resp.json();
+        if (!data || !data.ok) return;
+
+        const diskSessions = Array.isArray(data.sessions) ? data.sessions : [];
+        const diskPrefs = data.prefs && typeof data.prefs === 'object' ? data.prefs : {};
+
+        // 1. 合并 prefs（包含历史重命名、模型偏好、项目目录）
+        const mergedTitles = {
+          ...(diskPrefs.historyTitles || {}),
+          ...(prefs.historyTitles || {})
+        };
+        const mergedProjects = Array.from(new Set([
+          ...(Array.isArray(prefs.recentProjects) ? prefs.recentProjects : []),
+          ...(Array.isArray(diskPrefs.recentProjects) ? diskPrefs.recentProjects : [])
+        ])).slice(0, 8);
+        prefs = {
+          ...diskPrefs,
+          ...prefs,
+          historyTitles: mergedTitles,
+          recentProjects: mergedProjects
+        };
+
+        // 2. 按 id 智能合并 sessions（保留消息更多的一份，过滤空默认占位）
+        const map = new Map();
+        for (const s of diskSessions) {
+          if (s && s.id) map.set(s.id, s);
+        }
+        for (const s of sessions) {
+          if (!s || !s.id) continue;
+          const prev = map.get(s.id);
+          const sCount = Array.isArray(s.messages) ? s.messages.length : 0;
+          const pCount = prev && Array.isArray(prev.messages) ? prev.messages.length : 0;
+          if (!prev || sCount > pCount) {
+            map.set(s.id, s);
+          }
+        }
+        const merged = Array.from(map.values());
+        if (merged.length > 0) {
+          sessions = merged;
+          if (!sessions.some(s => s.id === activeId)) {
+            activeId = sessions[0].id;
+          }
+        }
+
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(sessions));
+          localStorage.setItem(PREF_KEY, JSON.stringify(prefs));
+        } catch {}
+
+        // 同步写回磁盘，确保 Edge 旧对话自动落盘到 client-data.json
+        schedulePersistToDisk();
+
+        if (prefs.mode && modeSelectEl) modeSelectEl.value = prefs.mode;
+        if (prefs.workspaceDir) {
+          currentWorkspace = prefs.workspaceDir;
+          recentProjects = prefs.recentProjects || [];
+          renderProjectSelector();
+        }
+        renderSessions();
+        renderHistoryList();
+        renderMessages();
+      } catch {}
+    }
+
+    let sessions = loadSessions();
+    let prefs = loadPrefs();
+    let activeId = sessions[0].id;
+    let historyConvs = [];
+    let isStreaming = false;
+    let backendMode = 'demo';
+
+    const sessionListEl = document.getElementById('sessionList');
+    const historyListEl = document.getElementById('historyList');
+    const messageListEl = document.getElementById('messageList');
+    const chatTitleEl = document.getElementById('chatTitle');
+    const convBadgeEl = document.getElementById('convBadge');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const pendingImagesBar = document.getElementById('pendingImagesBar');
+    const btnSend = document.getElementById('btnSend');
+
+    let pendingImages = []; // [{ url, path, preview }]
+
+    function renderPendingImages() {
+      if (pendingImages.length === 0) {
+        pendingImagesBar.classList.add('hidden');
+        pendingImagesBar.innerHTML = '';
+        return;
+      }
+      pendingImagesBar.classList.remove('hidden');
+      pendingImagesBar.innerHTML = pendingImages.map((img, idx) => `
+        <div class="relative group rounded-xl overflow-hidden border border-sky-200/35 bg-slate-900/60 shadow-md">
+          <img src="${img.preview || img.url}" class="h-14 w-14 object-cover block zoomable-img" alt="待发送图片" title="点击放大查看" />
+          <button type="button" data-rm-img="${idx}" class="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-slate-950/80 text-white text-[10px] flex items-center justify-center hover:bg-rose-500 transition cursor-pointer">✕</button>
+        </div>
+      `).join('');
+      pendingImagesBar.querySelectorAll('[data-rm-img]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          pendingImages.splice(Number(btn.dataset.rmImg), 1);
+          renderPendingImages();
+        });
+      });
+    }
+
+    async function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      const dataUrl = await new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+      if (!dataUrl) return;
+
+      if (location.protocol === 'file:') {
+        pendingImages.push({ preview: dataUrl, url: dataUrl, path: '' });
+        renderPendingImages();
+        return;
+      }
+
+      try {
+        const resp = await fetch('/api/upload-image', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ dataUrl })
+        });
+        const data = await resp.json();
+        if (resp.ok && data.path) {
+          pendingImages.push({ preview: dataUrl, url: data.url, path: data.path });
+          renderPendingImages();
+        }
+      } catch {}
+    }
+
+    // 支持全局/输入框 Ctrl+V 直接粘贴截图
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            handleImageFile(file);
+          }
+        }
+      }
+    });
+
+    // 支持拖拽图片到窗口
+    window.addEventListener('dragover', (e) => e.preventDefault());
+    window.addEventListener('drop', (e) => {
+      e.preventDefault();
+      const files = e.dataTransfer?.files;
+      if (!files) return;
+      for (const f of files) {
+        if (f.type && f.type.startsWith('image/')) handleImageFile(f);
+      }
+    });
+    const sidebarEl = document.getElementById('sidebar');
+    const sidebarBackdropEl = document.getElementById('sidebarBackdrop');
+    const btnMobileMenuEl = document.getElementById('btnMobileMenu');
+
+    function openSidebar() {
+      sidebarEl.classList.add('open');
+      sidebarBackdropEl.classList.add('open');
+    }
+
+    function closeSidebar() {
+      sidebarEl.classList.remove('open');
+      sidebarBackdropEl.classList.remove('open');
+    }
+
+    function toggleSidebar() {
+      if (sidebarEl.classList.contains('open')) {
+        closeSidebar();
+      } else {
+        openSidebar();
+      }
+    }
+    const statusDotEl = document.getElementById('statusDot');
+    const statusTextEl = document.getElementById('statusText');
+    const modelSelectEl = document.getElementById('modelSelect');
+    const modeSelectEl = document.getElementById('modeSelect');
+    const projectPopoverWrapEl = document.getElementById('projectPopoverWrap');
+    const btnProjectPopover = document.getElementById('btnProjectPopover');
+    const projectPopoverEl = document.getElementById('projectPopover');
+    const projectPillNameEl = document.getElementById('projectPillName');
+    const projectListEl = document.getElementById('projectList');
+    const projectPathLabelEl = document.getElementById('projectPathLabel');
+    const projectFilesPanelEl = document.getElementById('projectFilesPanel');
+    const filesToggleHintEl = document.getElementById('filesToggleHint');
+    const btnPickProject = document.getElementById('btnPickProject');
+    const btnToggleFiles = document.getElementById('btnToggleFiles');
+
+    let recentProjects = Array.isArray(prefs.recentProjects) ? prefs.recentProjects : [];
+    let currentWorkspace = prefs.workspaceDir || '';
+
+    if (prefs.mode) modeSelectEl.value = prefs.mode;
+
+    function getFolderName(p) {
+      if (!p) return '默认工作区';
+      const cleaned = p.replace(/[\\/]+$/, '');
+      const parts = cleaned.split(/[\\/]/);
+      return parts[parts.length - 1] || cleaned;
+    }
+
+    function closeProjectPopover() {
+      projectPopoverEl.classList.remove('open');
+      btnProjectPopover.classList.remove('open');
+    }
+
+    function toggleProjectPopover() {
+      const willOpen = !projectPopoverEl.classList.contains('open');
+      projectPopoverEl.classList.toggle('open', willOpen);
+      btnProjectPopover.classList.toggle('open', willOpen);
+      if (willOpen && !projectFilesPanelEl.classList.contains('hidden')) {
+        loadWorkspaceFiles(currentWorkspace);
+      }
+    }
+
+    function renderProjectSelector() {
+      if (currentWorkspace && !recentProjects.includes(currentWorkspace)) {
+        recentProjects.unshift(currentWorkspace);
+      }
+      recentProjects = recentProjects.slice(0, 8);
+
+      const folderName = getFolderName(currentWorkspace);
+      projectPillNameEl.textContent = folderName;
+      btnProjectPopover.title = currentWorkspace ? `当前工作区：${currentWorkspace}` : '切换当前项目工作区';
+      projectPathLabelEl.textContent = currentWorkspace || '当前默认目录';
+      projectPathLabelEl.title = currentWorkspace || '';
+
+      projectListEl.innerHTML = '';
+      if (recentProjects.length === 0) {
+        projectListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">暂无最近项目</div>';
+        return;
+      }
+
+      recentProjects.forEach((dir) => {
+        const isActive = dir === currentWorkspace;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `project-option ${isActive ? 'active' : ''}`;
+        btn.title = dir;
+        btn.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-200' : 'text-sky-200/55'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+            </svg>
+            <div class="min-w-0">
+              <div class="truncate leading-snug">${escapeHtml(getFolderName(dir))}</div>
+              <div class="text-[10px] text-sky-200/45 truncate">${escapeHtml(dir)}</div>
+            </div>
+          </div>
+          ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0 shadow-[0_0_6px_rgba(125,211,252,0.9)]"></span>' : ''}
+        `;
+        btn.addEventListener('click', () => {
+          setWorkspace(dir);
+          closeProjectPopover();
+        });
+        projectListEl.appendChild(btn);
+      });
+    }
+
+    async function loadWorkspaceFiles(dir) {
+      if (location.protocol === 'file:' || !dir) return;
+      try {
+        const resp = await fetch(`/api/workspace-files?dir=${encodeURIComponent(dir)}`);
+        const data = await resp.json();
+        if (!Array.isArray(data.items) || data.items.length === 0) {
+          projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-1.5 py-1">目录为空</div>';
+          return;
+        }
+        const folderSvg = '<svg class="w-3.5 h-3.5 text-sky-300/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
+        const fileSvg = '<svg class="w-3.5 h-3.5 text-sky-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+        projectFilesPanelEl.innerHTML = data.items.map((it) => `
+          <div class="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-white/8 truncate" title="${escapeHtml(it.name)}">
+            ${it.isDir ? folderSvg : fileSvg}
+            <span class="truncate">${escapeHtml(it.name)}</span>
+          </div>
+        `).join('');
+      } catch {
+        projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-1.5 py-1">读取目录失败</div>';
+      }
+    }
+
+    function normWorkspace(p) {
+      return String(p || '').trim().replace(/[\\/]+$/, '').toLowerCase();
+    }
+
+    function getSessionsForCurrentProject() {
+      const cur = normWorkspace(currentWorkspace);
+      if (!cur) return sessions;
+      return sessions.filter((s) => {
+        if (!s.workspaceDir) {
+          // 向下兼容旧对话：首次遇到未绑定目录的旧对话时归属到当前默认项目
+          s.workspaceDir = currentWorkspace;
+        }
+        return normWorkspace(s.workspaceDir) === cur;
+      });
+    }
+
+    function ensureActiveSessionForCurrentProject() {
+      const scoped = getSessionsForCurrentProject();
+      if (scoped.length === 0) {
+        const id = 'chat-' + Date.now();
+        const projName = getFolderName(currentWorkspace);
+        const created = {
+          id,
+          title: `${projName} · 新对话`,
+          workspaceDir: currentWorkspace,
+          conversationId: '',
+          messages: []
+        };
+        sessions.unshift(created);
+        activeId = id;
+        saveSessions();
+        return;
+      }
+      if (!scoped.some((s) => s.id === activeId)) {
+        activeId = scoped[0].id;
+      }
+    }
+
+    function setWorkspace(dir) {
+      if (!dir) return;
+      currentWorkspace = dir;
+      if (!recentProjects.includes(dir)) {
+        recentProjects.unshift(dir);
+      }
+      prefs.workspaceDir = dir;
+      prefs.recentProjects = recentProjects.slice(0, 8);
+      savePrefs(prefs);
+      renderProjectSelector();
+      ensureActiveSessionForCurrentProject();
+      renderSessions();
+      renderHistoryList();
+      renderMessages();
+      if (!projectFilesPanelEl.classList.contains('hidden')) {
+        loadWorkspaceFiles(dir);
+      }
+    }
+
+    // ===== 新建项目（自动创建文件夹并切换到该项目专属空间） =====
+    const btnToggleNewProject = document.getElementById('btnToggleNewProject');
+    const newProjectForm = document.getElementById('newProjectForm');
+    const newProjectNameInput = document.getElementById('newProjectNameInput');
+    const btnCreateProjectConfirm = document.getElementById('btnCreateProjectConfirm');
+    const newProjectParentLabel = document.getElementById('newProjectParentLabel');
+    const btnPickNewProjectParent = document.getElementById('btnPickNewProjectParent');
+    const newProjectError = document.getElementById('newProjectError');
+    let customNewProjectParent = '';
+
+    btnToggleNewProject?.addEventListener('click', () => {
+      const willShow = newProjectForm.classList.contains('hidden');
+      newProjectForm.classList.toggle('hidden');
+      newProjectError.classList.add('hidden');
+      if (willShow) {
+        setTimeout(() => newProjectNameInput?.focus(), 50);
+      }
+    });
+
+    btnPickNewProjectParent?.addEventListener('click', async () => {
+      if (location.protocol === 'file:') return;
+      try {
+        const resp = await fetch('/api/pick-folder', { method: 'POST' });
+        const data = await resp.json();
+        if (data.path) {
+          customNewProjectParent = data.path;
+          newProjectParentLabel.textContent = `位置：${data.path}`;
+          newProjectParentLabel.title = data.path;
+        }
+      } catch {}
+    });
+
+    async function handleCreateProject() {
+      const name = (newProjectNameInput?.value || '').trim();
+      if (!name) {
+        newProjectError.textContent = '请输入项目名称';
+        newProjectError.classList.remove('hidden');
+        newProjectNameInput?.focus();
+        return;
+      }
+      newProjectError.classList.add('hidden');
+      btnCreateProjectConfirm.disabled = true;
+      btnCreateProjectConfirm.textContent = '创建中…';
+      try {
+        const resp = await fetch('/api/create-project', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, parentDir: customNewProjectParent })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          newProjectError.textContent = data.error || '创建项目失败';
+          newProjectError.classList.remove('hidden');
+          return;
+        }
+        newProjectNameInput.value = '';
+        newProjectForm.classList.add('hidden');
+        setWorkspace(data.path);
+        closeProjectPopover();
+      } catch (err) {
+        newProjectError.textContent = `创建失败：${err.message}`;
+        newProjectError.classList.remove('hidden');
+      } finally {
+        btnCreateProjectConfirm.disabled = false;
+        btnCreateProjectConfirm.textContent = '创建';
+      }
+    }
+
+    btnCreateProjectConfirm?.addEventListener('click', handleCreateProject);
+    newProjectNameInput?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleCreateProject();
+      }
+    });
+
+    btnProjectPopover.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleProjectPopover();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (projectPopoverEl.classList.contains('open') && !projectPopoverWrapEl.contains(e.target)) {
+        closeProjectPopover();
+      }
+    });
+
+    btnPickProject.addEventListener('click', async () => {
+      if (location.protocol === 'file:') return;
+      btnPickProject.textContent = '选择中…';
+      btnPickProject.disabled = true;
+      try {
+        const resp = await fetch('/api/pick-folder', { method: 'POST' });
+        const data = await resp.json();
+        if (data.path) {
+          setWorkspace(data.path);
+          closeProjectPopover();
+        }
+      } catch {} finally {
+        btnPickProject.textContent = '打开目录';
+        btnPickProject.disabled = false;
+      }
+    });
+
+    btnToggleFiles.addEventListener('click', () => {
+      const willShow = projectFilesPanelEl.classList.contains('hidden');
+      projectFilesPanelEl.classList.toggle('hidden');
+      filesToggleHintEl.textContent = willShow ? '收起' : '展开';
+      if (willShow) {
+        loadWorkspaceFiles(currentWorkspace);
+      }
+    });
+
+    modelSelectEl.addEventListener('change', () => {
+      if (getActiveEngine() === 'gemini-api') {
+        prefs.geminiModel = modelSelectEl.value;
+      } else {
+        prefs.model = modelSelectEl.value;
+      }
+      savePrefs(prefs);
+    });
+
+    modeSelectEl.addEventListener('change', () => {
+      prefs.mode = modeSelectEl.value;
+      savePrefs(prefs);
+    });
+
+    const GEMINI_API_MODELS = [
+      { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash' },
+      { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro' },
+      { id: 'gemini-2.0-flash', name: 'Gemini 2.0 Flash' }
+    ];
+
+    function getActiveEngine() {
+      return prefs.engine === 'gemini-api' ? 'gemini-api' : 'agy';
+    }
+
+    function applyEngineUI() {
+      const engine = getActiveEngine();
+      const engineSelectEl = document.getElementById('engineSelect');
+      const geminiKeyConfigEl = document.getElementById('geminiKeyConfig');
+      const geminiApiKeyInput = document.getElementById('geminiApiKeyInput');
+      const geminiBaseUrlInput = document.getElementById('geminiBaseUrlInput');
+
+      if (engineSelectEl) engineSelectEl.value = engine;
+      if (geminiKeyConfigEl) geminiKeyConfigEl.classList.toggle('hidden', engine !== 'gemini-api');
+      if (geminiApiKeyInput && document.activeElement !== geminiApiKeyInput) {
+        geminiApiKeyInput.value = prefs.geminiApiKey || '';
+      }
+      if (geminiBaseUrlInput && document.activeElement !== geminiBaseUrlInput) {
+        geminiBaseUrlInput.value = prefs.geminiBaseUrl || '';
+      }
+
+      if (engine === 'gemini-api') {
+        modeSelectEl.classList.add('hidden');
+        modelSelectEl.innerHTML = '';
+        for (const m of GEMINI_API_MODELS) {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.name;
+          modelSelectEl.appendChild(opt);
+        }
+        const saved = prefs.geminiModel && GEMINI_API_MODELS.some(x => x.id === prefs.geminiModel)
+          ? prefs.geminiModel
+          : GEMINI_API_MODELS[0].id;
+        modelSelectEl.value = saved;
+
+        if (prefs.geminiApiKey) {
+          statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
+          statusTextEl.textContent = 'Gemini API · 已就绪';
+        } else {
+          statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
+          statusTextEl.textContent = '请在设置中填写 Gemini API Key';
+        }
+      } else {
+        modeSelectEl.classList.remove('hidden');
+        loadModels();
+      }
+    }
+
+    async function loadModels() {
+      if (location.protocol === 'file:' || getActiveEngine() === 'gemini-api') return;
+      try {
+        const resp = await fetch('/api/models');
+        const data = await resp.json();
+        if (Array.isArray(data.models) && data.models.length > 0) {
+          modelSelectEl.innerHTML = '';
+          for (const m of data.models) {
+            const opt = document.createElement('option');
+            opt.value = m.id;
+            opt.textContent = m.name;
+            modelSelectEl.appendChild(opt);
+          }
+          const target = prefs.model && data.models.some(x => x.id === prefs.model)
+            ? prefs.model
+            : (data.models.some(x => x.id === 'gemini-4-neon-medium') ? 'gemini-4-neon-medium' : data.models[0].id);
+          modelSelectEl.value = target;
+        }
+      } catch {}
+    }
+
+    async function loadHistoryConversations() {
+      if (location.protocol === 'file:') {
+        historyListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">启动本地服务后可查看本机历史</div>';
+        return;
+      }
+      try {
+        const resp = await fetch('/api/conversations');
+        const data = await resp.json();
+        historyConvs = Array.isArray(data.conversations) ? data.conversations : [];
+        renderHistoryList();
+      } catch {
+        historyListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">加载历史失败</div>';
+      }
+    }
+
+    function getDisplayHistoryTitle(conv) {
+      const custom = prefs.customTitles && prefs.customTitles[conv.id];
+      return (custom && String(custom).trim()) || conv.title;
+    }
+
+    function saveCustomTitle(convId, newTitle) {
+      if (!convId || !newTitle) return;
+      if (!prefs.customTitles || typeof prefs.customTitles !== 'object') {
+        prefs.customTitles = {};
+      }
+      prefs.customTitles[convId] = newTitle;
+      savePrefs(prefs);
+    }
+
+    function startInlineRename(titleEl, initialValue, onCommit) {
+      if (!titleEl || titleEl.dataset.renaming === '1') return;
+      titleEl.dataset.renaming = '1';
+      const oldText = titleEl.textContent;
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.className = 'rename-input';
+      input.value = initialValue || oldText || '';
+      input.maxLength = 60;
+
+      let finished = false;
+      const cleanup = (nextVal) => {
+        if (finished) return;
+        finished = true;
+        delete titleEl.dataset.renaming;
+        const trimmed = typeof nextVal === 'string' ? nextVal.trim() : '';
+        if (trimmed && trimmed !== initialValue) {
+          onCommit(trimmed);
+        } else {
+          titleEl.textContent = oldText;
+        }
+      };
+
+      input.addEventListener('click', (e) => e.stopPropagation());
+      input.addEventListener('dblclick', (e) => e.stopPropagation());
+      input.addEventListener('pointerdown', (e) => e.stopPropagation());
+      input.addEventListener('keydown', (e) => {
+        e.stopPropagation();
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          cleanup(input.value);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          cleanup(null);
+        }
+      });
+      input.addEventListener('blur', () => cleanup(input.value));
+
+      titleEl.textContent = '';
+      titleEl.appendChild(input);
+      input.focus();
+      input.select();
+    }
+
+    function renameSession(session, nextTitle) {
+      session.title = nextTitle;
+      if (session.conversationId) {
+        saveCustomTitle(session.conversationId, nextTitle);
+      }
+      saveSessions();
+      renderSessions();
+      renderHistoryList();
+      if (session.id === activeId) {
+        chatTitleEl.textContent = nextTitle;
+      }
+    }
+
+    function renameHistoryConv(conv, nextTitle) {
+      saveCustomTitle(conv.id, nextTitle);
+      const linked = sessions.find(s => s.conversationId === conv.id);
+      if (linked) {
+        linked.title = nextTitle;
+        saveSessions();
+        if (linked.id === activeId) {
+          chatTitleEl.textContent = nextTitle;
+        }
+      }
+      renderSessions();
+      renderHistoryList();
+    }
+
+    async function deleteHistoryConversation(conv) {
+      const displayTitle = getDisplayHistoryTitle(conv);
+      if (!confirm(`确定彻底删除本机历史对话「${displayTitle}」吗？\n删除后将释放对应磁盘记录且无法恢复。`)) {
+        return;
+      }
+      try {
+        const resp = await fetch('/api/conversations/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: conv.id })
+        });
+        const data = await resp.json();
+        if (!resp.ok || !data.ok) {
+          alert(`删除失败：${data.error || '未知错误'}`);
+          return;
+        }
+        // 从内存历史列表移除
+        historyConvs = historyConvs.filter(x => x.id !== conv.id);
+        // 若自定义标题表里有该条也一并清理
+        if (prefs.historyTitles && prefs.historyTitles[conv.id]) {
+          delete prefs.historyTitles[conv.id];
+          savePrefs(prefs);
+        }
+        // 若上方「我的对话」中关联了同一条历史会话，也同步移除
+        const beforeLen = sessions.length;
+        sessions = sessions.filter(s => s.conversationId !== conv.id);
+        if (sessions.length === 0) {
+          sessions = JSON.parse(JSON.stringify(defaultSessions));
+        }
+        if (sessions.length !== beforeLen) {
+          if (!sessions.some(s => s.id === activeId)) activeId = sessions[0].id;
+          saveSessions();
+          renderSessions();
+          renderMessages();
+        }
+        renderHistoryList();
+      } catch (err) {
+        alert(`删除失败：${err.message}`);
+      }
+    }
+
+    function renderHistoryList() {
+      if (historyConvs.length === 0) {
+        historyListEl.innerHTML = '<div class="text-[11.5px] text-sky-200/45 px-2 py-1">暂无本机历史对话</div>';
+        return;
+      }
+      historyListEl.innerHTML = '';
+      historyConvs.slice(0, 15).forEach((c) => {
+        const current = sessions.find(s => s.id === activeId);
+        const isCurrent = current && current.conversationId === c.id;
+        const displayTitle = getDisplayHistoryTitle(c);
+        const item = document.createElement('div');
+        // 避免与上方「我的对话」同时出现双高亮大框，改用极简发光圆点标识当前同步项
+        item.className = 'nav-item';
+        item.title = `${displayTitle}\n更新于 ${c.modified}（双击可重命名）`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 w-full">
+            <span class="${isCurrent ? 'text-sky-300' : 'text-sky-200/65'}">${icons.history}</span>
+            <div class="min-w-0 flex-1">
+              <div class="hist-title truncate text-[13px] leading-[1.4] ${isCurrent ? 'text-white font-medium' : ''}">${escapeHtml(displayTitle)}</div>
+              <div class="text-[11px] text-sky-200/50 tabular-nums mt-0.5">${escapeHtml(c.modified)}</div>
+            </div>
+            ${isCurrent ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="当前正在续聊"></span>' : ''}
+            <button type="button" class="nav-del shrink-0" title="删除此条本机历史对话">✕</button>
+          </div>
+        `;
+        let clickTimer = null;
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('.rename-input')) return;
+          if (e.target.closest('.nav-del')) {
+            e.stopPropagation();
+            deleteHistoryConversation(c);
+            return;
+          }
+          if (clickTimer) clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            openHistoryConversation(c);
+          }, 210);
+        });
+        item.addEventListener('dblclick', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (clickTimer) {
+            clearTimeout(clickTimer);
+            clickTimer = null;
+          }
+          const titleEl = item.querySelector('.hist-title');
+          startInlineRename(titleEl, displayTitle, (nextTitle) => renameHistoryConv(c, nextTitle));
+        });
+        historyListEl.appendChild(item);
+      });
+    }
+
+    async function openHistoryConversation(conv) {
+      let existing = sessions.find(s => s.conversationId === conv.id);
+      const displayTitle = getDisplayHistoryTitle(conv);
+      if (!existing) {
+        let loadedMsgs = [];
+        try {
+          const resp = await fetch(`/api/conversation-messages?id=${encodeURIComponent(conv.id)}`);
+          const data = await resp.json();
+          if (Array.isArray(data.messages)) loadedMsgs = data.messages;
+        } catch {}
+
+        if (loadedMsgs.length === 0) {
+          loadedMsgs = [{
+            role: 'ai',
+            text: `已连接本机历史对话：**${displayTitle}**（更新于 ${conv.modified}）\n\n你可以直接发送新消息，继续这条历史会话的上下文。`
+          }];
+        }
+
+        existing = {
+          id: 'hist-' + conv.id,
+          title: displayTitle.slice(0, 24) + (displayTitle.length > 24 ? '…' : ''),
+          conversationId: conv.id,
+          messages: loadedMsgs
+        };
+        sessions.unshift(existing);
+        saveSessions();
+      }
+      activeId = existing.id;
+      renderSessions();
+      renderHistoryList();
+      renderMessages();
+      closeSidebar();
+    }
+
+    async function checkBackendStatus(forceRefresh = false) {
+      if (location.protocol === 'file:') {
+        backendMode = 'demo';
+        statusTextEl.textContent = '冬日雪夜 AI 助手 · 本地预览';
+        return;
+      }
+      try {
+        const resp = await fetch(`/api/status${forceRefresh ? '?refresh=1' : ''}`);
+        const data = await resp.json();
+        if (data.agyInstalled) {
+          backendMode = 'pro';
+          statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-emerald-300 shadow-[0_0_8px_rgba(110,231,183,0.95)]';
+          statusTextEl.textContent = 'Antigravity Pro · 已连接';
+          if (!currentWorkspace && data.defaultWorkspace) {
+            setWorkspace(data.defaultWorkspace);
+          } else {
+            renderProjectSelector();
+          }
+          loadModels();
+          loadHistoryConversations();
+          loadUsage(false);
+          if (settingsAgyStatusEl) {
+            settingsAgyStatusEl.textContent = data.agyPath ? `已连接 (${data.agyPath})` : '已连接';
+            settingsAgyStatusEl.title = data.agyPath || '';
+          }
+        } else {
+          backendMode = 'needs-agy';
+          if (prefs.geminiApiKey && prefs.engine !== 'agy') {
+            prefs.engine = 'gemini-api';
+          }
+          if (getActiveEngine() === 'gemini-api') {
+            applyEngineUI();
+          } else {
+            statusDotEl.className = 'w-1.5 h-1.5 rounded-full bg-amber-300 shadow-[0_0_8px_rgba(252,211,77,0.9)]';
+            statusTextEl.textContent = '尚未完成首次配置（点设置一键安装或填 API Key）';
+          }
+          if (settingsAgyStatusEl) settingsAgyStatusEl.textContent = '未安装官方连接组件';
+          renderAgySetupCard();
+        }
+        applyEngineUI();
+      } catch {
+        backendMode = 'demo';
+        statusTextEl.textContent = '冬日雪夜 AI 助手 · 离线预览';
+        if (settingsAgyStatusEl) settingsAgyStatusEl.textContent = '离线预览模式';
+        renderUsageError('当前处于离线预览模式，启动本地服务后可查看实时额度。');
+      }
+    }
+
+    function renderSessions() {
+      const sidebarProjectTag = document.getElementById('sidebarProjectTag');
+      if (sidebarProjectTag) {
+        sidebarProjectTag.textContent = currentWorkspace ? `📁 ${getFolderName(currentWorkspace)}` : '';
+      }
+      const scoped = getSessionsForCurrentProject();
+      sessionListEl.innerHTML = '';
+      scoped.forEach((s) => {
+        const item = document.createElement('div');
+        item.className = `nav-item ${s.id === activeId ? 'active' : ''}`;
+        item.title = `${s.title}（双击可重命名）`;
+        item.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="${s.id === activeId ? 'text-sky-100 drop-shadow-[0_0_8px_rgba(255,255,255,0.85)]' : 'text-sky-200/75'}">${icons.sparkle}</span>
+            <span class="session-title truncate flex-1">${escapeHtml(s.title)}</span>
+          </div>
+          ${scoped.length > 1 ? '<button type="button" class="nav-del" title="删除对话">✕</button>' : ''}
+        `;
+        let clickTimer = null;
+        item.addEventListener('click', (e) => {
+          if (e.target.closest('.rename-input')) return;
+          if (e.target.closest('.nav-del')) {
+            e.stopPropagation();
+            if (clickTimer) clearTimeout(clickTimer);
+            sessions = sessions.filter(x => x.id !== s.id);
+            ensureActiveSessionForCurrentProject();
+            saveSessions();
+            renderSessions();
+            renderHistoryList();
+            renderMessages();
+            return;
+          }
+          if (clickTimer) clearTimeout(clickTimer);
+          clickTimer = setTimeout(() => {
+            clickTimer = null;
+            activeId = s.id;
+            renderSessions();
+            renderHistoryList();
+            renderMessages();
+            closeSidebar();
+          }, 210);
+        });
+        item.addEventListener('dblclick', (e) => {
+          if (e.target.closest('.nav-del')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          if (clickTimer) {
+            clearTimeout(clickTimer);
+            clickTimer = null;
+          }
+          const titleEl = item.querySelector('.session-title');
+          startInlineRename(titleEl, s.title, (nextTitle) => renameSession(s, nextTitle));
+        });
+        sessionListEl.appendChild(item);
+      });
+    }
+
+    // 顶部大标题也支持双击直接重命名当前对话
+    chatTitleEl.title = '双击可重命名当前对话';
+    chatTitleEl.classList.add('cursor-text');
+    chatTitleEl.addEventListener('dblclick', (e) => {
+      e.preventDefault();
+      const current = sessions.find(s => s.id === activeId);
+      if (!current) return;
+      startInlineRename(chatTitleEl, current.title, (nextTitle) => renameSession(current, nextTitle));
+    });
+
+    function copyText(text, btn) {
+      navigator.clipboard?.writeText(text).then(() => {
+        const old = btn.textContent;
+        btn.textContent = '已复制 ✓';
+        setTimeout(() => { btn.textContent = old; }, 1400);
+      });
+    }
+
+    function getTimeGreeting() {
+      const h = new Date().getHours();
+      if (h < 6) return '夜深了，想先处理什么？';
+      if (h < 11) return '早安，今天从哪里开始？';
+      if (h < 14) return '午安，需要我帮点什么？';
+      if (h < 18) return '下午好，准备开始什么？';
+      return '晚上好，今晚想聊点什么？';
+    }
+
+    function renderWelcomeStage() {
+      const prompts = [
+        {
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>',
+          title: '梳理项目结构',
+          text: '帮我分析当前工作区项目的核心结构，并提出 3 条最值得优化的建议。'
+        },
+        {
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>',
+          title: '起草技术方案',
+          text: '帮我起草一份清晰、结构化的技术方案或功能设计思路。'
+        },
+        {
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>',
+          title: '排查代码问题',
+          text: '帮我定位并修复当前项目中的一个问题，先让我描述现象。'
+        },
+        {
+          icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z"/></svg>',
+          title: '自由灵感随聊',
+          text: '我们来轻松头脑风暴一下，聊聊最近值得探索的想法。'
+        }
+      ];
+      const wsName = getFolderName(currentWorkspace);
+      messageListEl.innerHTML = `
+        <div class="welcome-stage">
+          <div class="welcome-kicker">
+            <svg class="w-3.5 h-3.5 text-sky-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"/>
+            </svg>
+            <span>哈基米</span>
+            <span class="opacity-40">·</span>
+            <span>${escapeHtml(wsName)}</span>
+          </div>
+          <h2 class="welcome-title">${getTimeGreeting()}</h2>
+          <div class="welcome-pills">
+            ${prompts.map((p, idx) => `
+              <button type="button" class="welcome-chip" data-welcome-idx="${idx}" title="${escapeHtml(p.text)}">
+                ${p.icon}
+                <span>${p.title}</span>
+              </button>
+            `).join('')}
+          </div>
+          <p class="welcome-footnote">Ctrl+V 粘贴截图 · 双击空白处放一颗流星</p>
+        </div>
+      `;
+      messageListEl.querySelectorAll('[data-welcome-idx]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const item = prompts[Number(btn.dataset.welcomeIdx)];
+          if (!item) return;
+          chatInput.value = item.text;
+          autoResizeInput();
+          chatForm.requestSubmit();
+        });
+      });
+    }
+
+    function renderMessages() {
+      const current = sessions.find((s) => s.id === activeId);
+      if (!current) return;
+      chatTitleEl.textContent = current.title;
+      convBadgeEl.textContent = current.conversationId
+        ? `会话已同步 (${current.conversationId.slice(0, 8)})`
+        : '新会话';
+      messageListEl.innerHTML = '';
+
+      if (!current.messages || current.messages.length === 0) {
+        renderWelcomeStage();
+        return;
+      }
+
+      current.messages.forEach((m, idx) => {
+        const row = document.createElement('div');
+        row.className = 'msg-group';
+        if (m.role === 'user') {
+          row.classList.add('flex', 'justify-end');
+          const imgHtml = Array.isArray(m.images) && m.images.length > 0
+            ? `<div class="flex flex-wrap gap-2 ${m.text ? 'mb-2' : ''}">${m.images.map(src => `<img src="${src}" class="max-h-44 rounded-xl border border-white/25 object-contain zoomable-img" alt="已发送图片" title="点击放大查看" />`).join('')}</div>`
+            : '';
+          row.innerHTML = `
+            <div class="bubble-user max-w-[80%] sm:max-w-[70%] px-5 py-3.5 text-[14.5px] leading-[1.65] md-content">
+              ${imgHtml}${m.text ? renderMarkdown(m.text) : ''}
+            </div>
+          `;
+        } else {
+          const isActiveStream = isStreaming && idx === current.messages.length - 1;
+          row.classList.add('flex', 'items-start', 'gap-3');
+          const statusLine = m.statusText
+            ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
+            : '';
+          const contentHtml = m.text
+            ? renderMarkdown(m.text)
+            : (statusLine ? '' : '<span class="opacity-70 animate-pulse">正在雪夜中思考…</span>');
+          row.innerHTML = `
+            <div class="ai-avatar mt-0.5 ${isActiveStream ? 'is-thinking' : ''}">
+              <svg class="w-[17px] h-[17px] text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z"/>
+              </svg>
+            </div>
+            <div class="max-w-[82%] sm:max-w-[74%] min-w-0">
+              <div class="bubble-ai ${isActiveStream ? 'is-streaming' : ''} px-5 py-3.5 text-[14.5px] leading-[1.7] md-content">
+                ${statusLine}${contentHtml}
+              </div>
+              ${m.text ? `
+                <div class="msg-actions flex items-center gap-3 mt-1.5 pl-1">
+                  <button type="button" class="copy-btn text-[11px] text-sky-200/70 hover:text-white px-2 py-0.5 rounded-md hover:bg-white/10 transition cursor-pointer">复制内容</button>
+                  ${m.meta ? `<span class="text-[11px] text-sky-200/45">${escapeHtml(m.meta)}</span>` : ''}
+                </div>
+              ` : ''}
+            </div>
+          `;
+          const copyBtn = row.querySelector('.copy-btn');
+          if (copyBtn) copyBtn.addEventListener('click', () => copyText(m.text, copyBtn));
+        }
+        messageListEl.appendChild(row);
+      });
+
+      messageListEl.scrollTop = messageListEl.scrollHeight;
+    }
+
+    function autoResizeInput() {
+      chatInput.style.height = 'auto';
+      chatInput.style.height = Math.min(chatInput.scrollHeight, 132) + 'px';
+    }
+    chatInput.addEventListener('input', autoResizeInput);
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        chatForm.requestSubmit();
+      }
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (isStreaming) return;
+      const text = chatInput.value.trim();
+      const imgsToSend = pendingImages.slice();
+      if (!text && imgsToSend.length === 0) return;
+      const current = sessions.find((s) => s.id === activeId);
+      if (!current) return;
+
+      if ((current.title === '冬日雪夜' || current.title.startsWith('新对话')) && current.messages.length <= 1) {
+        const titleSeed = text || '图片分析';
+        current.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
+        renderSessions();
+      }
+
+      current.messages.push({
+        role: 'user',
+        text,
+        images: imgsToSend.map(i => i.url || i.preview)
+      });
+      chatInput.value = '';
+      pendingImages = [];
+      renderPendingImages();
+      autoResizeInput();
+      saveSessions();
+      renderMessages();
+
+      const activeEngine = getActiveEngine();
+      if (location.protocol === 'file:' || (activeEngine === 'agy' && backendMode !== 'pro')) {
+        setTimeout(() => {
+          current.messages.push({
+            role: 'ai',
+            text: activeEngine === 'agy'
+              ? '尚未检测到本机 `agy` CLI。你可以安装并登录 `agy`，或者点击左下角 **「设置与额度」** 切换到 **Gemini API Key** 引擎直接使用。'
+              : '当前为离线预览模式，请通过桌面客户端或 `启动冬日雪夜客户端.bat` 启动后对话。'
+          });
+          saveSessions();
+          renderMessages();
+        }, 260);
+        return;
+      }
+
+      if (activeEngine === 'gemini-api' && !prefs.geminiApiKey) {
+        setTimeout(() => {
+          current.messages.push({
+            role: 'ai',
+            text: '请先点击左下角 **「设置与额度 → AI 对话引擎」** 填写你的 Gemini API Key 后再发送消息。'
+          });
+          saveSessions();
+          renderMessages();
+        }, 200);
+        return;
+      }
+
+      let activeAbortController = null;
+      const SEND_ORB_HTML = `<svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`;
+      const STOP_ORB_HTML = `<svg class="w-3.5 h-3.5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.85)]" viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/></svg>`;
+
+      function setSendButtonMode(streaming) {
+        btnSend.classList.toggle('stopping', streaming);
+        btnSend.type = streaming ? 'button' : 'submit';
+        btnSend.title = streaming ? '停止生成' : '发送消息';
+        btnSend.innerHTML = streaming ? STOP_ORB_HTML : SEND_ORB_HTML;
+      }
+
+      if (!btnSend.dataset.stopBound) {
+        btnSend.dataset.stopBound = '1';
+        btnSend.addEventListener('click', (ev) => {
+          if (isStreaming && window.__hakimiAbortController) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            window.__hakimiAbortController.abort();
+          }
+        });
+      }
+
+      isStreaming = true;
+      activeAbortController = new AbortController();
+      window.__hakimiAbortController = activeAbortController;
+      setSendButtonMode(true);
+      const aiMsg = { role: 'ai', text: '', statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…', meta: '' };
+      const historyForGemini = current.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text || '' }));
+      current.messages.push(aiMsg);
+      renderMessages();
+
+      try {
+        const endpoint = activeEngine === 'gemini-api' ? '/api/chat-gemini' : '/api/chat';
+        const reqPayload = activeEngine === 'gemini-api'
+          ? {
+              prompt: text,
+              images: imgsToSend.map(i => i.path).filter(Boolean),
+              history: historyForGemini,
+              model: modelSelectEl.value,
+              apiKey: prefs.geminiApiKey || '',
+              apiBaseUrl: prefs.geminiBaseUrl || ''
+            }
+          : {
+              prompt: text,
+              images: imgsToSend.map(i => i.path).filter(Boolean),
+              model: modelSelectEl.value,
+              mode: modeSelectEl.value,
+              conversationId: current.conversationId || '',
+              workspaceDir: currentWorkspace || ''
+            };
+
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          signal: activeAbortController.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reqPayload)
+        });
+
+        if (!resp.ok || !resp.body) {
+          const errData = await resp.json().catch(() => ({}));
+          aiMsg.statusText = '';
+          aiMsg.text = errData.error || `请求失败（HTTP ${resp.status}）`;
+          saveSessions();
+          renderMessages();
+          return;
+        }
+
+        const reader = resp.body.getReader();
+        const decoder = new TextDecoder('utf-8');
+        let buffer = '';
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const parts = buffer.split('\n\n');
+          buffer = parts.pop() || '';
+
+          for (const part of parts) {
+            const line = part.trim();
+            if (!line.startsWith('data:')) continue;
+            const raw = line.slice(5).trim();
+            if (raw === '[DONE]') continue;
+            try {
+              const evt = JSON.parse(raw);
+              if (evt.conversationId && !current.conversationId) {
+                current.conversationId = evt.conversationId;
+                convBadgeEl.textContent = `会话已同步 (${evt.conversationId.slice(0, 8)})`;
+              }
+              if (evt.status) {
+                aiMsg.statusText = evt.status;
+                renderMessages();
+              }
+              if (evt.delta) {
+                aiMsg.statusText = '';
+                aiMsg.text += evt.delta;
+                renderMessages();
+              }
+              if (evt.error) {
+                aiMsg.statusText = '';
+                aiMsg.text = aiMsg.text ? `${aiMsg.text}\n\n[提示] ${evt.error}` : evt.error;
+                renderMessages();
+              }
+              if (evt.done) {
+                aiMsg.statusText = '';
+                if (evt.duration) {
+                  const modelLabel = modelSelectEl.options[modelSelectEl.selectedIndex]?.text || '';
+                  aiMsg.meta = `${modelLabel} · ${evt.duration.toFixed(1)}s`;
+                }
+                renderMessages();
+              }
+            } catch {}
+          }
+        }
+
+        aiMsg.statusText = '';
+        if (!aiMsg.text.trim()) {
+          aiMsg.text = '（本次操作未产生文本回复，请尝试切换「自动模式」或换一个问题）';
+        }
+        saveSessions();
+        renderMessages();
+        loadHistoryConversations();
+        loadUsage(true);
+      } catch (err) {
+        aiMsg.statusText = '';
+        if (err && err.name === 'AbortError') {
+          if (!aiMsg.text.trim()) {
+            aiMsg.text = '（已手动停止生成）';
+          }
+          aiMsg.meta = aiMsg.meta ? `${aiMsg.meta} · 已停止` : '已手动停止';
+          showToast('已停止生成');
+        } else {
+          aiMsg.text = `连接本地服务失败：${err.message}`;
+        }
+        saveSessions();
+        renderMessages();
+      } finally {
+        isStreaming = false;
+        window.__hakimiAbortController = null;
+        setSendButtonMode(false);
+        renderMessages();
+      }
+    });
+
+    document.getElementById('btnNewChat').addEventListener('click', () => {
+      const id = 'chat-' + Date.now();
+      const scopedCount = getSessionsForCurrentProject().length;
+      sessions.unshift({
+        id,
+        title: `新对话 ${scopedCount + 1}`,
+        workspaceDir: currentWorkspace || '',
+        conversationId: '',
+        messages: []
+      });
+      activeId = id;
+      saveSessions();
+      renderSessions();
+      renderHistoryList();
+      renderMessages();
+      closeSidebar();
+      chatInput.focus();
+    });
+
+    document.getElementById('btnClearChat').addEventListener('click', () => {
+      const current = sessions.find(s => s.id === activeId);
+      if (!current) return;
+      current.conversationId = '';
+      current.messages = [];
+      saveSessions();
+      renderMessages();
+    });
+
+    document.getElementById('btnRefreshHistory').addEventListener('click', loadHistoryConversations);
+
+    document.getElementById('btnImmersive').addEventListener('click', () => {
+      document.body.classList.add('immersive');
+      spawnMeteor();
+    });
+    document.getElementById('btnExitImmersive').addEventListener('click', () => {
+      document.body.classList.remove('immersive');
+    });
+
+    // ===== VisionOS 跟随鼠标冰晶镜面高光追踪 =====
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest('.new-chat-btn, .nav-item, .bubble-ai, .composer-box, .welcome-chip');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - rect.left}px`);
+      card.style.setProperty('--my', `${e.clientY - rect.top}px`);
+    }, { passive: true });
+
+    // ===== 指尖许愿流星交互 =====
+    window.addEventListener('click', (e) => {
+      if (document.body.classList.contains('immersive') && !e.target.closest('#immersiveBar')) {
+        spawnMeteor(e.clientX, e.clientY);
+      }
+    });
+    messageListEl.addEventListener('dblclick', (e) => {
+      if (e.target.closest('.bubble-ai, .bubble-user, button, a, input')) return;
+      spawnMeteor(e.clientX, e.clientY);
+    });
+
+    // ===== 纯 Web Audio API 合成冬夜微风落雪白噪音（零外部依赖） =====
+    let ambientCtx = null;
+    let ambientGain = null;
+    let ambientOn = false;
+    const btnAmbientAudio = document.getElementById('btnAmbientAudio');
+    const audioWave1 = document.getElementById('audioWave1');
+    const audioWave2 = document.getElementById('audioWave2');
+
+    function initAmbientAudio() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      ambientCtx = new AudioCtx();
+      // 生成 3 秒柔和粉红噪声缓冲模拟冬夜轻风落雪
+      const bufSize = ambientCtx.sampleRate * 3;
+      const buffer = ambientCtx.createBuffer(1, bufSize, ambientCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        b0 = 0.99886 * b0 + white * 0.0555179;
+        b1 = 0.99332 * b1 + white * 0.0750759;
+        b2 = 0.96900 * b2 + white * 0.1538520;
+        b3 = 0.86650 * b3 + white * 0.3104856;
+        b4 = 0.55000 * b4 + white * 0.5329522;
+        b5 = -0.7616 * b5 - white * 0.0168980;
+        data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+        b6 = white * 0.115926;
+      }
+
+      const noise = ambientCtx.createBufferSource();
+      noise.buffer = buffer;
+      noise.loop = true;
+
+      const filter = ambientCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 520;
+
+      // 极缓慢的微风频率起伏 LFO
+      const lfo = ambientCtx.createOscillator();
+      lfo.frequency.value = 0.11;
+      const lfoGain = ambientCtx.createGain();
+      lfoGain.gain.value = 180;
+      lfo.connect(lfoGain);
+      lfoGain.connect(filter.frequency);
+
+      ambientGain = ambientCtx.createGain();
+      ambientGain.gain.value = 0.0001;
+
+      noise.connect(filter);
+      filter.connect(ambientGain);
+      ambientGain.connect(ambientCtx.destination);
+
+      noise.start();
+      lfo.start();
+      return true;
+    }
+
+    btnAmbientAudio?.addEventListener('click', async () => {
+      if (!ambientCtx && !initAmbientAudio()) return;
+      if (ambientCtx.state === 'suspended') await ambientCtx.resume();
+      ambientOn = !ambientOn;
+      const now = ambientCtx.currentTime;
+      ambientGain.gain.cancelScheduledValues(now);
+      ambientGain.gain.setTargetAtTime(ambientOn ? 0.24 : 0.0001, now, 0.35);
+      btnAmbientAudio.classList.toggle('audio-on', ambientOn);
+      if (audioWave1) audioWave1.setAttribute('opacity', ambientOn ? '1' : '0.4');
+      if (audioWave2) audioWave2.setAttribute('opacity', ambientOn ? '0.85' : '0.25');
+    });
+
+    // ================= 4. 设置与额度面板 =================
+    const settingsOverlay = document.getElementById('settingsOverlay');
+    const btnOpenSettings = document.getElementById('btnOpenSettings');
+    const btnCloseSettings = document.getElementById('btnCloseSettings');
+    const btnRefreshUsage = document.getElementById('btnRefreshUsage');
+    const btnModalImmersive = document.getElementById('btnModalImmersive');
+    const sidebarQuotaSummaryEl = document.getElementById('sidebarQuotaSummary');
+    const sidebarQuotaBarEl = document.getElementById('sidebarQuotaBar');
+    const usageContentEl = document.getElementById('usageContent');
+    const usageUpdatedAtEl = document.getElementById('usageUpdatedAt');
+    const usageStatusTagEl = document.getElementById('usageStatusTag');
+    const settingsAgyStatusEl = document.getElementById('settingsAgyStatus');
+    const settingsWorkspacePathEl = document.getElementById('settingsWorkspacePath');
+
+    let lastUsageLoadedAt = 0;
+
+    function getQuotaTone(pct) {
+      if (pct >= 50) return 'high';
+      if (pct >= 20) return 'mid';
+      return 'low';
+    }
+
+    function formatGroupName(name) {
+      const n = String(name || '');
+      if (/^gemini\s+models$/i.test(n)) return 'Gemini 系列模型';
+      if (/^claude\s+and\s+gpt\s+models$/i.test(n)) return 'Claude & GPT 模型';
+      return n || '模型分组';
+    }
+
+    function formatGroupDesc(desc) {
+      const d = String(desc || '');
+      return d.replace(/^Models within this group:\s*/i, '包含：');
+    }
+
+    function formatBucketLabel(bucket) {
+      const win = String(bucket.window || '').toLowerCase();
+      const name = String(bucket.name || '');
+      if (win === '5h' || /five\s*hour|5[\s-]*hour/i.test(name)) return '5 小时额度剩余';
+      if (win === 'weekly' || /weekly/i.test(name)) return '每周额度剩余';
+      return name || '额度剩余';
+    }
+
+    function formatResetCountdown(isoTime, pct) {
+      if (!isoTime) {
+        return pct >= 100 ? '满额可用' : '等待刷新';
+      }
+      const target = Date.parse(isoTime);
+      if (Number.isNaN(target)) return '';
+      const diffMs = target - Date.now();
+      if (diffMs <= 60 * 1000) return '即将重置';
+      const totalMins = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMins / (60 * 24));
+      const hours = Math.floor((totalMins % (60 * 24)) / 60);
+      const mins = totalMins % 60;
+      if (days > 0) return `${days}天${hours > 0 ? hours + '小时' : ''}后重置`;
+      if (hours > 0) return `${hours}小时${mins > 0 ? mins + '分' : ''}后重置`;
+      return `${mins}分钟后重置`;
+    }
+
+    function renderAgySetupCard(message = '', isError = false) {
+      usageStatusTagEl.textContent = '待配置';
+      const noteHtml = message
+        ? `<div class="text-[11.5px] ${isError ? 'text-amber-200/90' : 'text-sky-100/85'} mt-3 max-w-md leading-relaxed">${escapeHtml(message)}</div>`
+        : '';
+      usageContentEl.innerHTML = `
+        <div class="frost-onboarding-card">
+          <div class="frost-onboarding-icon" aria-hidden="true">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3v12"/>
+              <path d="M7.5 10.5L12 15l4.5-4.5"/>
+              <path d="M4 17.5v1a2.5 2.5 0 0 0 2.5 2.5h11a2.5 2.5 0 0 0 2.5-2.5v-1"/>
+            </svg>
+          </div>
+          <div class="text-[14px] text-white/95 font-medium tracking-tight">连接 Antigravity 核心组件</div>
+          <div class="text-[12px] text-sky-200/65 leading-relaxed mt-1.5 max-w-md">
+            一键自动部署本机运行环境，无需手动执行命令；也可切换至「引擎与关于」填写自带 Gemini API Key。
+          </div>
+          <div class="flex items-center justify-center gap-2.5 mt-4 flex-wrap">
+            <button id="btnOneClickInstallAgy" type="button" class="btn-frost-primary">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v12"/>
+                <path d="M8 11l4 4 4-4"/>
+                <path d="M4 19h16"/>
+              </svg>
+              <span>一键安装并配置</span>
+            </button>
+            <button id="btnRecheckAgy" type="button" class="btn-frost-ghost">重新检测</button>
+          </div>
+          ${noteHtml}
+        </div>
+      `;
+      sidebarQuotaSummaryEl.textContent = '点击一键完成首次配置';
+      sidebarQuotaBarEl.style.width = '0%';
+
+      const installBtn = document.getElementById('btnOneClickInstallAgy');
+      const recheckBtn = document.getElementById('btnRecheckAgy');
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          installBtn.disabled = true;
+          if (recheckBtn) recheckBtn.disabled = true;
+          installBtn.innerHTML = '<span>正在自动安装（约 10–30 秒）…</span>';
+          try {
+            const resp = await fetch('/api/agy/install', { method: 'POST' });
+            const res = await resp.json();
+            if (res && res.ok && res.agyInstalled) {
+              await checkBackendStatus(true);
+              renderUsageError('安装已完成，授权登录本机 Google 账号即可同步 Pro 模型额度。', true);
+            } else {
+              renderAgySetupCard(res?.error || '自动安装未完成，请检查网络或代理后重试，或在「引擎与关于」填写 Gemini API Key。', true);
+            }
+          } catch {
+            renderAgySetupCard('连接本地服务失败，请重启客户端后重试。', true);
+          }
+        });
+      }
+      if (recheckBtn) {
+        recheckBtn.addEventListener('click', async () => {
+          recheckBtn.disabled = true;
+          recheckBtn.textContent = '检测中…';
+          await checkBackendStatus(true);
+        });
+      }
+    }
+
+    function renderUsageError(msg, showLoginBtn = false) {
+      usageStatusTagEl.textContent = showLoginBtn ? '待登录' : '未获取';
+      const showLogin = showLoginBtn || backendMode === 'pro';
+      if (showLogin) {
+        usageContentEl.innerHTML = `
+          <div class="frost-onboarding-card">
+            <div class="frost-onboarding-icon" aria-hidden="true">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+                <circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div class="text-[14px] text-white/95 font-medium tracking-tight">授权登录 Google 账号</div>
+            <div class="text-[12px] text-sky-200/68 leading-relaxed mt-1.5 max-w-md">${escapeHtml(msg)}</div>
+            <div class="mt-4 flex items-center justify-center gap-2.5 flex-wrap">
+              <button id="btnOneClickLoginAgy" type="button" class="btn-frost-primary">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/>
+                  <polyline points="10 17 15 12 10 7"/>
+                  <line x1="15" y1="12" x2="3" y2="12"/>
+                </svg>
+                <span>登录 Google 账号</span>
+              </button>
+            </div>
+            <div id="agyLoginFeedback" class="text-[11.5px] text-sky-200/72 mt-3"></div>
+          </div>
+        `;
+      } else {
+        usageContentEl.innerHTML = `<div class="quota-group-card md:col-span-2 text-[12.5px] text-sky-200/72 text-center py-7 px-4 leading-relaxed">${escapeHtml(msg)}</div>`;
+      }
+      sidebarQuotaSummaryEl.textContent = showLoginBtn ? '点击登录账号' : '点击查看额度与偏好';
+      sidebarQuotaBarEl.style.width = '0%';
+      const loginBtn = document.getElementById('btnOneClickLoginAgy');
+      if (loginBtn) {
+        const defaultLoginHtml = loginBtn.innerHTML;
+        loginBtn.addEventListener('click', async () => {
+          loginBtn.disabled = true;
+          loginBtn.innerHTML = '<span>正在打开登录窗口…</span>';
+          const fb = document.getElementById('agyLoginFeedback');
+          try {
+            const resp = await fetch('/api/agy/login', { method: 'POST' });
+            const res = await resp.json();
+            if (fb) fb.textContent = res?.message || res?.error || '请在弹出的浏览器窗口中完成登录，完成后点击右上角「刷新额度」。';
+          } catch {
+            if (fb) fb.textContent = '打开登录窗口失败，请稍后重试。';
+          } finally {
+            setTimeout(() => {
+              loginBtn.disabled = false;
+              loginBtn.innerHTML = defaultLoginHtml;
+            }, 1500);
+          }
+        });
+      }
+    }
+
+    function renderUsageData(payload) {
+      const groups = payload?.data?.groups;
+      if (!Array.isArray(groups) || groups.length === 0) {
+        if (payload?.raw) {
+          usageStatusTagEl.textContent = '已同步';
+          usageContentEl.innerHTML = `<pre class="quota-group-card md:col-span-2 text-[11.5px] text-sky-100/85 whitespace-pre-wrap font-mono leading-relaxed">${escapeHtml(payload.raw)}</pre>`;
+          sidebarQuotaSummaryEl.textContent = '已同步 · 点击查看明细';
+          return;
+        }
+        renderUsageError('暂无可显示的额度分组数据');
+        return;
+      }
+
+      usageStatusTagEl.textContent = '已同步';
+      const timeStr = new Date(payload.updatedAt || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      usageUpdatedAtEl.textContent = `上次更新：${timeStr}`;
+
+      // 更新左下角摘要：优先展示第一个分组（通常是 Gemini）的 5h 和每周剩余额度
+      const primary = groups[0];
+      if (primary && Array.isArray(primary.buckets) && primary.buckets.length > 0) {
+        const b5h = primary.buckets.find(b => b.window === '5h') || primary.buckets[0];
+        const bWeek = primary.buckets.find(b => b.window === 'weekly');
+        const p5 = Math.round(Math.max(0, Math.min(1, Number(b5h.remaining_fraction || 0))) * 100);
+        const pw = bWeek ? Math.round(Math.max(0, Math.min(1, Number(bWeek.remaining_fraction || 0))) * 100) : null;
+        sidebarQuotaSummaryEl.textContent = pw !== null
+          ? `5h 剩 ${p5}% · 周剩 ${pw}%`
+          : `额度剩余 ${p5}%`;
+        sidebarQuotaBarEl.className = `mini-quota-fill ${getQuotaTone(p5)}`;
+        sidebarQuotaBarEl.style.width = `${Math.max(p5, 2)}%`;
+      }
+
+      usageContentEl.innerHTML = groups.map((g) => {
+        const buckets = Array.isArray(g.buckets) ? g.buckets.slice() : [];
+        // 将 5 小时额度排在前面，每周额度排在后面，更符合直觉
+        buckets.sort((a, b) => (a.window === '5h' ? -1 : b.window === '5h' ? 1 : 0));
+        const bucketsHtml = buckets.map((b) => {
+          const pct = Math.round(Math.max(0, Math.min(1, Number(b.remaining_fraction || 0))) * 100);
+          const tone = getQuotaTone(pct);
+          const resetLabel = formatResetCountdown(b.reset_time, pct);
+          const pctColor = tone === 'high' ? 'text-sky-200' : tone === 'mid' ? 'text-amber-300' : 'text-rose-300';
+          return `
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-[12px]">
+                <span class="text-white/85">${escapeHtml(formatBucketLabel(b))}</span>
+                <div class="flex items-center gap-2">
+                  ${resetLabel ? `<span class="text-[11px] text-sky-200/55">${escapeHtml(resetLabel)}</span>` : ''}
+                  <span class="font-semibold tabular-nums ${pctColor}">${pct}%</span>
+                </div>
+              </div>
+              <div class="quota-track">
+                <div class="quota-fill ${tone}" style="width: ${pct}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="quota-group-card space-y-3">
+            <div>
+              <div class="text-[13px] font-medium text-white/95">${escapeHtml(formatGroupName(g.name))}</div>
+              ${g.description ? `<div class="text-[11px] text-sky-200/55 mt-0.5 leading-snug">${escapeHtml(formatGroupDesc(g.description))}</div>` : ''}
+            </div>
+            <div class="space-y-2.5">${bucketsHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function loadUsage(force = false) {
+      if (location.protocol === 'file:') {
+        renderUsageError('本地文件预览模式无法读取 CLI 额度，请通过启动脚本运行。');
+        return;
+      }
+      usageStatusTagEl.textContent = '同步中…';
+      const refreshSpan = btnRefreshUsage.querySelector('span');
+      if (force) {
+        btnRefreshUsage.disabled = true;
+        if (refreshSpan) refreshSpan.textContent = '刷新中…';
+      }
+      try {
+        const resp = await fetch(`/api/usage${force ? '?refresh=1' : ''}`);
+        const data = await resp.json();
+        if (data && data.ok) {
+          lastUsageLoadedAt = Date.now();
+          renderUsageData(data);
+        } else if (data && data.needInstall) {
+          renderAgySetupCard();
+        } else {
+          renderUsageError(data?.error || '还未登录 Antigravity 账号，点击下方按钮登录即可同步额度。', true);
+        }
+      } catch {
+        renderUsageError('连接本地服务失败，请重启客户端后再试。');
+      } finally {
+        btnRefreshUsage.disabled = false;
+        if (refreshSpan) refreshSpan.textContent = '刷新额度';
+      }
+    }
+
+    // 设置弹窗分栏切换
+    const settingsTabBtns = Array.from(document.querySelectorAll('[data-settings-tab]'));
+    const settingsTabPanels = {
+      quota: document.getElementById('settingsTabQuota'),
+      appearance: document.getElementById('settingsTabAppearance'),
+      engine: document.getElementById('settingsTabEngine')
+    };
+    function switchSettingsTab(tabKey) {
+      settingsTabBtns.forEach((btn) => {
+        const active = btn.dataset.settingsTab === tabKey;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      Object.entries(settingsTabPanels).forEach(([key, panel]) => {
+        if (panel) panel.classList.toggle('active', key === tabKey);
+      });
+    }
+    settingsTabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
+    });
+
+    function openSettingsModal() {
+      settingsWorkspacePathEl.textContent = currentWorkspace || '默认工作区';
+      settingsWorkspacePathEl.title = currentWorkspace || '';
+      settingsOverlay.classList.add('open');
+      closeSidebar();
+      if (backendMode === 'pro' && (Date.now() - lastUsageLoadedAt > 30000)) {
+        loadUsage(false);
+      }
+    }
+
+    function closeSettingsModal() {
+      settingsOverlay.classList.remove('open');
+    }
+
+    btnOpenSettings.addEventListener('click', openSettingsModal);
+    btnCloseSettings.addEventListener('click', closeSettingsModal);
+    btnRefreshUsage.addEventListener('click', async () => {
+      if (backendMode !== 'pro') {
+        await checkBackendStatus(true);
+      } else {
+        await loadUsage(true);
+      }
+    });
+    btnModalImmersive.addEventListener('click', () => {
+      closeSettingsModal();
+      document.body.classList.add('immersive');
+    });
+    settingsOverlay.addEventListener('click', (e) => {
+      if (e.target === settingsOverlay) closeSettingsModal();
+    });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (imageLightboxEl.classList.contains('open')) {
+          closeLightbox();
+          return;
+        }
+        if (settingsOverlay.classList.contains('open')) closeSettingsModal();
+        if (projectPopoverEl.classList.contains('open')) closeProjectPopover();
+        if (sidebarEl.classList.contains('open')) closeSidebar();
+      }
+    });
+
+    // ================= 5. 全屏图片放大预览灯箱（支持滚轮缩放与拖拽） =================
+    const imageLightboxEl = document.getElementById('imageLightbox');
+    const lightboxStageEl = document.getElementById('lightboxStage');
+    const lightboxImgEl = document.getElementById('lightboxImg');
+    const btnZoomOut = document.getElementById('btnZoomOut');
+    const btnZoomReset = document.getElementById('btnZoomReset');
+    const btnZoomIn = document.getElementById('btnZoomIn');
+    const btnOpenRawImg = document.getElementById('btnOpenRawImg');
+    const btnCloseLightbox = document.getElementById('btnCloseLightbox');
+
+    let lbScale = 1;
+    let lbX = 0;
+    let lbY = 0;
+    let lbDragging = false;
+    let lbStartX = 0;
+    let lbStartY = 0;
+
+    function applyLightboxTransform() {
+      lightboxImgEl.style.transform = `translate3d(${lbX}px, ${lbY}px, 0) scale(${lbScale})`;
+      lightboxImgEl.style.cursor = lbScale > 1 ? (lbDragging ? 'grabbing' : 'grab') : 'zoom-in';
+      btnZoomReset.textContent = `${Math.round(lbScale * 100)}%`;
+    }
+
+    function setLightboxScale(nextScale) {
+      lbScale = Math.min(4, Math.max(0.5, Number(nextScale.toFixed(2))));
+      if (lbScale <= 1) {
+        lbX = 0;
+        lbY = 0;
+      }
+      applyLightboxTransform();
+    }
+
+    function openLightbox(src) {
+      if (!src) return;
+      lbScale = 1;
+      lbX = 0;
+      lbY = 0;
+      lightboxImgEl.src = src;
+      btnOpenRawImg.href = src;
+      applyLightboxTransform();
+      imageLightboxEl.classList.add('open');
+    }
+
+    function closeLightbox() {
+      imageLightboxEl.classList.remove('open');
+      lbDragging = false;
+      lightboxImgEl.classList.remove('dragging');
+    }
+
+    const toastPillEl = document.getElementById('toastPill');
+    let toastTimer = null;
+    function showToast(msg) {
+      if (!toastPillEl) return;
+      toastPillEl.textContent = msg;
+      toastPillEl.classList.add('show');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastPillEl.classList.remove('show');
+      }, 2200);
+    }
+
+    async function openLocalTarget(target, reveal = false) {
+      if (!target) return;
+      if (location.protocol === 'file:') {
+        showToast('离线预览模式下无法调用本机程序打开文件');
+        return;
+      }
+      try {
+        const resp = await fetch('/api/open-local', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target, reveal })
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data.ok) {
+          showToast(reveal ? '已打开文件所在文件夹' : '已调用本机程序打开');
+        } else {
+          showToast(data.error || '打开失败，请重启客户端后再试');
+        }
+      } catch {
+        showToast('连接本地服务失败，请重启客户端后再试');
+      }
+    }
+
+    // 对话流与待发送预览区所有图片点击放大 + 本地文件链接左键打开
+    messageListEl.addEventListener('click', (e) => {
+      const fileLink = e.target.closest('a[data-open-local]');
+      if (fileLink) {
+        e.preventDefault();
+        e.stopPropagation();
+        const target = fileLink.getAttribute('data-open-local');
+        openLocalTarget(target, e.ctrlKey || e.metaKey);
+        return;
+      }
+
+      const img = e.target.closest('img');
+      if (img && img.src) {
+        e.stopPropagation();
+        openLightbox(img.src);
+      }
+    });
+
+    // 右键本地文件链接直接打开文件所在地并选中
+    messageListEl.addEventListener('contextmenu', (e) => {
+      const fileLink = e.target.closest('a[data-open-local]');
+      if (!fileLink) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openLocalTarget(fileLink.getAttribute('data-open-local'), true);
+    });
+
+    pendingImagesBar.addEventListener('click', (e) => {
+      if (e.target.closest('[data-rm-img]')) return;
+      const img = e.target.closest('img');
+      if (img && img.src) {
+        e.stopPropagation();
+        openLightbox(img.src);
+      }
+    });
+
+    lightboxStageEl.addEventListener('click', (e) => {
+      if (e.target === lightboxStageEl) closeLightbox();
+    });
+
+    lightboxImgEl.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      setLightboxScale(lbScale > 1.2 ? 1 : 2);
+    });
+
+    imageLightboxEl.addEventListener('wheel', (e) => {
+      if (!imageLightboxEl.classList.contains('open')) return;
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 0.2 : -0.2;
+      setLightboxScale(lbScale + delta);
+    }, { passive: false });
+
+    lightboxImgEl.addEventListener('pointerdown', (e) => {
+      if (lbScale <= 1) return;
+      lbDragging = true;
+      lbStartX = e.clientX - lbX;
+      lbStartY = e.clientY - lbY;
+      lightboxImgEl.classList.add('dragging');
+      lightboxImgEl.setPointerCapture(e.pointerId);
+    });
+
+    lightboxImgEl.addEventListener('pointermove', (e) => {
+      if (!lbDragging) return;
+      lbX = e.clientX - lbStartX;
+      lbY = e.clientY - lbStartY;
+      applyLightboxTransform();
+    });
+
+    const endLightboxDrag = () => {
+      if (!lbDragging) return;
+      lbDragging = false;
+      lightboxImgEl.classList.remove('dragging');
+      applyLightboxTransform();
+    };
+    lightboxImgEl.addEventListener('pointerup', endLightboxDrag);
+    lightboxImgEl.addEventListener('pointercancel', endLightboxDrag);
+
+    btnZoomOut.addEventListener('click', () => setLightboxScale(lbScale - 0.25));
+    btnZoomIn.addEventListener('click', () => setLightboxScale(lbScale + 0.25));
+    btnZoomReset.addEventListener('click', () => setLightboxScale(1));
+    btnCloseLightbox.addEventListener('click', closeLightbox);
+
+    const toggleSnow = document.getElementById('toggleSnow');
+    function applySnowPref(on) {
+      toggleSnow.classList.toggle('on', on);
+      toggleSnow.setAttribute('aria-checked', String(on));
+      document.body.classList.toggle('snow-off', !on);
+    }
+    applySnowPref(!prefs.snowOff);
+    toggleSnow.addEventListener('click', () => {
+      const on = !toggleSnow.classList.contains('on');
+      applySnowPref(on);
+      prefs.snowOff = !on;
+      savePrefs(prefs);
+    });
+
+    const toggleAurora = document.getElementById('toggleAurora');
+    function applyAuroraPref(on) {
+      toggleAurora.classList.toggle('on', on);
+      toggleAurora.setAttribute('aria-checked', String(on));
+      document.body.classList.toggle('aurora-off', !on);
+    }
+    applyAuroraPref(!prefs.auroraOff);
+    toggleAurora.addEventListener('click', () => {
+      const on = !toggleAurora.classList.contains('on');
+      applyAuroraPref(on);
+      prefs.auroraOff = !on;
+      savePrefs(prefs);
+    });
+
+    btnMobileMenuEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleSidebar();
+    });
+
+    sidebarBackdropEl.addEventListener('click', () => {
+      closeSidebar();
+    });
+
+    // 窄屏侧边栏打开时，点击界面任意其他区域（含窗口外背景）立刻收起
+    document.addEventListener('pointerdown', (e) => {
+      if (!sidebarEl.classList.contains('open')) return;
+      if (sidebarEl.contains(e.target) || btnMobileMenuEl.contains(e.target)) return;
+      closeSidebar();
+    });
+
+    // 窗口拉宽恢复桌面布局时自动清理抽屉展开状态
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768 && sidebarEl.classList.contains('open')) {
+        closeSidebar();
+      }
+    });
+
+    // Electron 通顶灵动冰晶岛桥接逻辑
+    if (window.hakimiShell) {
+      document.body.classList.add('in-electron');
+      const islandEl = document.getElementById('workFrostIsland');
+      const btnIslandWork = document.getElementById('islandTabWork');
+      const btnIslandGemini = document.getElementById('islandTabGemini');
+      const islandGeminiDot = document.getElementById('islandGeminiDot');
+
+      const syncIslandUI = (tab) => {
+        const isGemini = tab === 'gemini';
+        islandEl?.classList.toggle('is-gemini', isGemini);
+        btnIslandWork?.classList.toggle('active', !isGemini);
+        btnIslandGemini?.classList.toggle('active', isGemini);
+      };
+
+      btnIslandWork?.addEventListener('click', () => {
+        syncIslandUI('work');
+        window.hakimiShell.switchTab('work');
+      });
+
+      btnIslandGemini?.addEventListener('click', () => {
+        syncIslandUI('gemini');
+        window.hakimiShell.switchTab('gemini');
+        // 唤起正版 Chrome/Edge 独立 Gemini 窗口后，光刃丝滑回弹到工作区
+        setTimeout(() => syncIslandUI('work'), 480);
+      });
+
+      window.hakimiShell.onTabChanged?.((tab) => syncIslandUI(tab));
+      window.hakimiShell.onGeminiLoading?.((loading) => {
+        islandGeminiDot?.classList.toggle('show', Boolean(loading));
+      });
+    }
+
+    // 引擎切换与 Gemini API Key 保存事件
+    document.getElementById('engineSelect')?.addEventListener('change', (e) => {
+      prefs.engine = e.target.value;
+      savePrefs(prefs);
+      applyEngineUI();
+      if (prefs.engine === 'agy') checkBackendStatus();
+    });
+
+    document.getElementById('btnSaveGeminiConfig')?.addEventListener('click', () => {
+      const keyVal = (document.getElementById('geminiApiKeyInput')?.value || '').trim();
+      const baseVal = (document.getElementById('geminiBaseUrlInput')?.value || '').trim();
+      prefs.engine = 'gemini-api';
+      prefs.geminiApiKey = keyVal;
+      prefs.geminiBaseUrl = baseVal;
+      savePrefs(prefs);
+      applyEngineUI();
+      const hint = document.getElementById('geminiSaveHint');
+      if (hint) {
+        hint.textContent = keyVal ? '已保存到本机配置 ✓' : '已清空 Key';
+        setTimeout(() => { hint.textContent = ''; }, 2000);
+      }
+    });
+
+    // ===== 冰晶光圈（Frost Lens）：协同调节通透度与磨砂模糊 + 悬停滚轮拧光圈 =====
+    const btnFrostLens = document.getElementById('btnFrostLens');
+    const frostLensIcon = document.getElementById('frostLensIcon');
+    const frostLensToast = document.getElementById('frostLensToast');
+    const frostLensPopover = document.getElementById('frostLensPopover');
+    const frostLensWrap = document.getElementById('frostLensWrap');
+    const frostSlider = document.getElementById('frostSlider');
+    const frostLevelText = document.getElementById('frostLevelText');
+    let frostToastTimer = null;
+
+    function applyFrostLevel(rawLevel, { persist = false, showToast = false } = {}) {
+      const level = Math.max(0, Math.min(100, Math.round(Number(rawLevel) || 0)));
+      const t = level / 100; // 0 = 极清透, 1 = 深雪夜专注
+      const root = document.documentElement.style;
+
+      const mainBlur = (0.5 + t * 15.5).toFixed(1);
+      const mainTop = (0.03 + t * 0.35).toFixed(3);
+      const mainMid = (0.01 + t * 0.28).toFixed(3);
+      const mainBot = (0.04 + t * 0.36).toFixed(3);
+
+      const sideBlur = (6 + t * 16).toFixed(1);
+      const sideTop = (0.22 + t * 0.36).toFixed(3);
+      const sideBot = (0.18 + t * 0.34).toFixed(3);
+
+      const bubbleTop = (0.48 + t * 0.28).toFixed(3);
+      const bubbleBot = (0.40 + t * 0.28).toFixed(3);
+
+      root.setProperty('--main-blur', `${mainBlur}px`);
+      root.setProperty('--main-bg-top', `rgba(10, 20, 40, ${mainTop})`);
+      root.setProperty('--main-bg-mid', `rgba(8, 16, 34, ${mainMid})`);
+      root.setProperty('--main-bg-bot', `rgba(10, 20, 40, ${mainBot})`);
+      root.setProperty('--sidebar-blur', `${sideBlur}px`);
+      root.setProperty('--sidebar-bg-top', `rgba(12, 22, 42, ${sideTop})`);
+      root.setProperty('--sidebar-bg-bot', `rgba(9, 18, 36, ${sideBot})`);
+      root.setProperty('--bubble-ai-top', `rgba(14, 26, 48, ${bubbleTop})`);
+      root.setProperty('--bubble-ai-bot', `rgba(11, 21, 40, ${bubbleBot})`);
+
+      if (frostSlider) frostSlider.value = String(level);
+      if (frostLevelText) frostLevelText.textContent = `${level}%`;
+      if (frostLensIcon) frostLensIcon.style.transform = `rotate(${Math.round(t * 180)}deg)`;
+
+      document.querySelectorAll('[data-frost-preset]').forEach((btn) => {
+        const p = Number(btn.dataset.frostPreset);
+        btn.classList.toggle('active', Math.abs(level - p) <= 4);
+      });
+
+      if (showToast && frostLensToast) {
+        const label = level <= 18 ? '极清透' : level <= 55 ? '微霜雾' : '深雪夜';
+        frostLensToast.textContent = `${label} ${level}%`;
+        frostLensToast.classList.add('show');
+        if (frostToastTimer) clearTimeout(frostToastTimer);
+        frostToastTimer = setTimeout(() => frostLensToast.classList.remove('show'), 1100);
+      }
+
+      if (persist) {
+        prefs.frostLevel = level;
+        savePrefs(prefs);
+      }
+    }
+
+    btnFrostLens?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = !frostLensPopover.classList.contains('open');
+      frostLensPopover.classList.toggle('open', willOpen);
+      btnFrostLens.classList.toggle('open', willOpen);
+    });
+
+    // 悬停滚轮直接“拧光圈”调透明度
+    btnFrostLens?.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const cur = Number(frostSlider?.value ?? 30);
+      const delta = e.deltaY < 0 ? 5 : -5;
+      applyFrostLevel(cur + delta, { persist: true, showToast: true });
+    }, { passive: false });
+
+    frostSlider?.addEventListener('input', () => {
+      applyFrostLevel(frostSlider.value, { persist: true });
+    });
+
+    document.querySelectorAll('[data-frost-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        applyFrostLevel(Number(btn.dataset.frostPreset), { persist: true });
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (frostLensPopover?.classList.contains('open') && !frostLensWrap?.contains(e.target)) {
+        frostLensPopover.classList.remove('open');
+        btnFrostLens?.classList.remove('open');
+      }
+    });
+
+    renderProjectSelector();
+    renderSessions();
+    renderMessages();
+    applyEngineUI();
+    applyFrostLevel(typeof prefs.frostLevel === 'number' ? prefs.frostLevel : 30);
+    syncClientDataFromServer().then(() => {
+      applyEngineUI();
+      if (typeof prefs.frostLevel === 'number') applyFrostLevel(prefs.frostLevel);
+    });
+    checkBackendStatus();
+  </script>
+</body>
+</html>

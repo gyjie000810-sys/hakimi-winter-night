@@ -1,0 +1,17 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+out/
+
+# User Private Data (NEVER commit personal chat history or screenshots)
+client-data.json
+client-data.json.tmp
+uploads/
+
+# Logs & OS Files
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+.env
+.env.local
