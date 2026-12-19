@@ -43,7 +43,7 @@
       color: #f8fafc;
     }
 
-    /* 1:1 纯雪夜极光高清壁纸层 */
+    /* 1:1 纯雪夜极光高清壁纸层 + 多主题背景与自定义壁纸支持 */
     .wallpaper-bg {
       position: fixed;
       inset: 0;
@@ -53,7 +53,32 @@
       background-repeat: no-repeat;
       transform: scale(1.01);
       z-index: 0;
-      transition: filter 0.8s ease;
+      transition: filter 0.8s ease, background-image 0.5s ease;
+    }
+
+    /* 自定义壁纸智能暗化保护层，确保浅色壁纸下文字依然清晰 */
+    body.has-custom-wallpaper .wallpaper-bg::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(6, 12, 26, 0.32) 0%, rgba(6, 12, 26, 0.46) 100%);
+      pointer-events: none;
+    }
+
+    body.theme-sakura-night:not(.has-custom-wallpaper) .wallpaper-bg {
+      background-image: url('./sakura-night-bg.jpg');
+    }
+
+    body.theme-forest-firefly:not(.has-custom-wallpaper) .wallpaper-bg {
+      background-image: url('./forest-firefly-bg.jpg');
+    }
+
+    body.theme-deep-space:not(.has-custom-wallpaper) .wallpaper-bg {
+      background-image: url('./deep-space-bg.jpg');
+    }
+
+    body.theme-dawn-snow:not(.has-custom-wallpaper) .wallpaper-bg {
+      background-image: url('./dawn-snow-bg.jpg');
     }
 
     body.aurora-off .wallpaper-bg {
@@ -73,6 +98,33 @@
       mix-blend-mode: screen;
       animation: auroraGlow 12s ease-in-out infinite alternate;
       transition: opacity 0.8s ease;
+    }
+
+    body.theme-sakura-night .aurora-breathe {
+      background:
+        radial-gradient(ellipse 48% 38% at 58% 30%, rgba(244, 114, 182, 0.18), transparent 68%),
+        radial-gradient(ellipse 40% 34% at 38% 46%, rgba(192, 132, 252, 0.16), transparent 68%),
+        radial-gradient(ellipse 42% 30% at 72% 55%, rgba(251, 182, 206, 0.12), transparent 70%);
+    }
+
+    body.theme-forest-firefly .aurora-breathe {
+      background:
+        radial-gradient(ellipse 48% 38% at 55% 32%, rgba(52, 211, 153, 0.16), transparent 68%),
+        radial-gradient(ellipse 40% 34% at 40% 48%, rgba(45, 212, 191, 0.14), transparent 68%),
+        radial-gradient(ellipse 36% 28% at 70% 58%, rgba(253, 224, 71, 0.09), transparent 70%);
+    }
+
+    body.theme-deep-space .aurora-breathe {
+      background:
+        radial-gradient(ellipse 44% 34% at 52% 26%, rgba(129, 140, 248, 0.11), transparent 68%),
+        radial-gradient(ellipse 36% 30% at 36% 52%, rgba(56, 189, 248, 0.08), transparent 68%);
+    }
+
+    body.theme-dawn-snow .aurora-breathe {
+      background:
+        radial-gradient(ellipse 52% 38% at 58% 42%, rgba(251, 191, 146, 0.16), transparent 68%),
+        radial-gradient(ellipse 44% 34% at 36% 36%, rgba(244, 162, 184, 0.13), transparent 68%),
+        radial-gradient(ellipse 40% 28% at 74% 30%, rgba(186, 230, 253, 0.12), transparent 70%);
     }
 
     body.aurora-off .aurora-breathe {
@@ -365,6 +417,117 @@
       border-radius: var(--radius-lg);
       min-width: 0;
       overflow: hidden;
+    }
+
+    /* 极致画质档位：恢复气泡独立多层霜玻璃 */
+    body.perf-high .bubble-user {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+    }
+    body.perf-high .bubble-ai {
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+
+    /* 轻快省电档位：减轻极光动画与大面积模糊开销 */
+    body.perf-low .aurora-breathe {
+      animation: none !important;
+      opacity: 0.45;
+    }
+    body.perf-low .glass-main,
+    body.perf-low .glass-sidebar {
+      backdrop-filter: blur(10px) saturate(115%);
+      -webkit-backdrop-filter: blur(10px) saturate(115%);
+    }
+
+    .perf-segment {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px;
+      border-radius: 11px;
+      background: rgba(6, 14, 28, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      shrink: 0;
+    }
+
+    .perf-seg-btn {
+      height: 28px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: rgba(186, 230, 253, 0.65);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .perf-seg-btn:hover {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .perf-seg-btn.active {
+      color: #ffffff;
+      background: rgba(186, 230, 253, 0.18);
+      border-color: rgba(186, 230, 253, 0.30);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* 主题预览卡片 */
+    .theme-card {
+      position: relative;
+      border-radius: 13px;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.2s ease;
+    }
+
+    .theme-card:hover {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(186, 230, 253, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .theme-card.active {
+      background: rgba(186, 230, 253, 0.12);
+      border-color: rgba(186, 230, 253, 0.55);
+      box-shadow: 0 0 0 1px rgba(186, 230, 253, 0.24), 0 8px 20px rgba(4, 12, 28, 0.32);
+    }
+
+    .theme-preview {
+      height: 52px;
+      border-radius: 8px;
+      background-size: cover;
+      background-position: center;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .theme-preview-winter {
+      background-image: url('./winter-night-bg.jpg');
+    }
+
+    .theme-preview-sakura {
+      background-image: url('./sakura-night-bg.jpg');
+    }
+
+    .theme-preview-forest {
+      background-image: url('./forest-firefly-bg.jpg');
+    }
+
+    .theme-preview-space {
+      background-image: url('./deep-space-bg.jpg');
+    }
+
+    .theme-preview-dawn {
+      background-image: url('./dawn-snow-bg.jpg');
     }
 
     /* Markdown 优雅排版 */
@@ -811,19 +974,19 @@
     }
 
     .settings-modal {
-      width: min(740px, 92vw);
-      max-height: min(680px, 86vh);
-      border-radius: 22px;
-      background: linear-gradient(160deg, rgba(18, 33, 58, 0.90) 0%, rgba(11, 22, 42, 0.88) 100%);
-      backdrop-filter: blur(30px) saturate(145%);
-      -webkit-backdrop-filter: blur(30px) saturate(145%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      width: min(790px, 92vw);
+      height: min(565px, 85vh);
+      border-radius: 24px;
+      background: linear-gradient(155deg, rgba(16, 28, 50, 0.64) 0%, rgba(10, 19, 36, 0.72) 100%);
+      backdrop-filter: blur(44px) saturate(185%);
+      -webkit-backdrop-filter: blur(44px) saturate(185%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
       box-shadow:
-        0 32px 88px rgba(3, 8, 22, 0.72),
-        0 8px 24px rgba(6, 15, 36, 0.44),
-        inset 0 1px 0 rgba(255, 255, 255, 0.30);
+        0 38px 96px rgba(2, 6, 18, 0.68),
+        0 10px 28px rgba(4, 10, 26, 0.40),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
       display: flex;
-      flex-direction: column;
+      flex-direction: row;
       overflow: hidden;
       transform: scale(0.96) translateY(10px);
       transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
@@ -833,44 +996,66 @@
       transform: scale(1) translateY(0);
     }
 
-    .settings-tabs {
+    /* 左侧极简导航栏 */
+    .settings-sidebar {
+      width: 186px;
+      flex-shrink: 0;
+      padding: 22px 12px 18px;
+      background: rgba(5, 11, 24, 0.28);
+      border-right: 1px solid rgba(255, 255, 255, 0.065);
       display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px;
-      border-radius: 13px;
-      background: rgba(6, 14, 28, 0.42);
-      border: 1px solid rgba(255, 255, 255, 0.10);
+      flex-direction: column;
+      justify-content: space-between;
     }
 
     .settings-tab-btn {
-      flex: 1;
-      height: 32px;
-      padding: 0 14px;
-      border-radius: 9px;
-      font-size: 12.5px;
+      width: 100%;
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-size: 13px;
       font-weight: 500;
-      color: rgba(186, 230, 253, 0.65);
+      color: rgba(203, 226, 252, 0.62);
       background: transparent;
-      border: 1px solid transparent;
+      border: none;
       display: inline-flex;
       align-items: center;
-      justify-content: center;
-      gap: 6px;
+      justify-content: flex-start;
+      gap: 9px;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.18s ease, color 0.18s ease;
     }
 
     .settings-tab-btn:hover {
-      color: rgba(240, 249, 255, 0.92);
-      background: rgba(255, 255, 255, 0.05);
+      color: rgba(248, 250, 252, 0.92);
+      background: rgba(255, 255, 255, 0.055);
     }
 
     .settings-tab-btn.active {
       color: #ffffff;
-      background: rgba(186, 230, 253, 0.14);
-      border-color: rgba(186, 230, 253, 0.26);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(4, 12, 28, 0.28);
+      background: rgba(255, 255, 255, 0.11);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .settings-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    @media (max-width: 640px) {
+      .settings-modal {
+        flex-direction: column;
+        height: min(640px, 88vh);
+      }
+      .settings-sidebar {
+        width: 100%;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      }
     }
 
     .settings-tab-panel {
@@ -890,34 +1075,60 @@
     .settings-section-title {
       font-size: 11.5px;
       font-weight: 500;
-      letter-spacing: 0.06em;
-      color: rgba(186, 230, 253, 0.68);
+      letter-spacing: 0.04em;
+      color: rgba(186, 230, 253, 0.56);
       display: flex;
       align-items: center;
       justify-content: space-between;
       margin-bottom: 10px;
+      padding: 0 2px;
+    }
+
+    /* 苹果式去框分组容器（Inset Grouped List） */
+    .frost-group {
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.042);
+      border: 1px solid rgba(255, 255, 255, 0.075);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .frost-group-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 16px;
+      transition: background 0.16s ease;
+    }
+
+    .frost-group-row + .frost-group-row {
+      border-top: 1px solid rgba(255, 255, 255, 0.055);
+    }
+
+    .frost-group-row:hover {
+      background: rgba(255, 255, 255, 0.028);
     }
 
     .quota-group-card {
       border-radius: 16px;
-      background: rgba(255, 255, 255, 0.055);
-      border: 1px solid rgba(255, 255, 255, 0.13);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.042);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09);
       padding: 16px 18px;
       transition: border-color 0.2s ease, background 0.2s ease;
     }
 
     .quota-group-card:hover {
-      border-color: rgba(186, 230, 253, 0.22);
-      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(186, 230, 253, 0.16);
+      background: rgba(255, 255, 255, 0.058);
     }
 
     .quota-track {
       width: 100%;
-      height: 6px;
+      height: 5px;
       border-radius: 9999px;
-      background: rgba(7, 15, 30, 0.54);
-      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(7, 15, 30, 0.48);
       overflow: hidden;
     }
 
@@ -929,17 +1140,14 @@
 
     .quota-fill.high, .mini-quota-fill.high {
       background: linear-gradient(90deg, #7dd3fc 0%, #a5b4fc 100%);
-      box-shadow: 0 0 10px rgba(125, 211, 252, 0.42);
     }
 
     .quota-fill.mid, .mini-quota-fill.mid {
       background: linear-gradient(90deg, #fcd34d 0%, #f59e0b 100%);
-      box-shadow: 0 0 10px rgba(251, 191, 36, 0.36);
     }
 
     .quota-fill.low, .mini-quota-fill.low {
       background: linear-gradient(90deg, #fda4af 0%, #fb7185 100%);
-      box-shadow: 0 0 10px rgba(251, 113, 133, 0.42);
     }
 
     .settings-row {
@@ -949,8 +1157,8 @@
       gap: 16px;
       padding: 13px 16px;
       border-radius: 14px;
-      background: rgba(255, 255, 255, 0.055);
-      border: 1px solid rgba(255, 255, 255, 0.11);
+      background: rgba(255, 255, 255, 0.042);
+      border: 1px solid rgba(255, 255, 255, 0.075);
       transition: border-color 0.2s ease, background 0.2s ease;
     }
 
@@ -1683,7 +1891,7 @@
 
   <!-- 沉浸赏雪退出栏 -->
   <div id="immersiveBar">
-    <span>☾ 正在静谧赏雪</span>
+    <span id="immersiveStatusText">☾ 正在静谧赏雪</span>
     <button id="btnExitImmersive" class="px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 text-white cursor-pointer transition">
       返回窗口
     </button>
@@ -1701,7 +1909,7 @@
         </svg>
         <div class="leading-tight">
           <div class="text-[19px] font-semibold tracking-tight text-white">Antigravity</div>
-          <div class="text-[11px] text-sky-200/70">冬日雪夜 · 哈基米</div>
+          <div id="brandSubtitle" class="text-[11px] text-sky-200/70">冬日雪夜 · 哈基米</div>
         </div>
       </div>
 
@@ -1955,6 +2163,9 @@
           <span id="convBadge" class="text-[11px] text-sky-200/55 hidden sm:inline">新会话</span>
         </div>
 
+        <!-- 工作中排队待发消息预览条 -->
+        <div id="queuedMessagesBar" class="hidden flex flex-col gap-1.5 px-1"></div>
+
         <!-- 粘贴/拖拽图片预览区 -->
         <div id="pendingImagesBar" class="hidden flex flex-wrap items-center gap-2 px-1"></div>
 
@@ -1962,226 +2173,301 @@
           <textarea
             id="chatInput"
             rows="1"
-            placeholder="在雪夜里问点什么…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）"
+            placeholder="输入你想问的问题…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）"
             class="composer-input frost-scroll"
           ></textarea>
-          <button type="submit" id="btnSend" class="send-orb mb-0.5" title="发送消息">
-            <svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
-            </svg>
-          </button>
+          <div class="flex items-center gap-1.5 mb-0.5 shrink-0">
+            <button type="button" id="btnStopStream" class="hidden h-9 px-3 rounded-full bg-rose-400/18 hover:bg-rose-400/30 border border-rose-300/35 text-[12px] text-rose-100 inline-flex items-center gap-1.5 cursor-pointer transition" title="停止当前对话生成">
+              <svg class="w-3 h-3" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10" rx="2"/></svg>
+              <span>停止</span>
+            </button>
+            <button type="submit" id="btnSend" class="send-orb" title="发送消息（工作中也可继续发送排队）">
+              <svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/>
+              </svg>
+            </button>
+          </div>
         </form>
         </div>
       </footer>
     </main>
   </div>
 
-  <!-- 设置与额度霜玻璃弹窗 -->
+  <!-- 设置与额度 · VisionOS 高透冰晶双栏弹窗 -->
   <div id="settingsOverlay" class="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="settings-modal">
-      <!-- 顶部栏 -->
-      <div class="px-6 pt-5 pb-4 border-b border-white/12 shrink-0 space-y-4">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0">
-            <span class="settings-icon-wrap">
-              <svg class="w-4 h-4 text-sky-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"/>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-              </svg>
-            </span>
-            <div class="min-w-0">
-              <h2 id="settingsModalTitle" class="text-[16px] font-semibold text-white leading-tight tracking-tight">设置与额度</h2>
-              <div id="usageUpdatedAt" class="text-[11.5px] text-sky-200/58 mt-0.5">实时同步本机 Antigravity 账号状态</div>
-            </div>
+      <!-- 左侧极简导航栏 -->
+      <aside class="settings-sidebar" aria-label="设置分组">
+        <div>
+          <div class="px-3 mb-4 flex items-center gap-2">
+            <h2 id="settingsModalTitle" class="text-[14px] font-semibold text-white/90 tracking-wide">设置与偏好</h2>
           </div>
+          <nav class="space-y-1" role="tablist">
+            <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-tab="quota">
+              <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 20V10M12 20V4M6 20v-6"/>
+              </svg>
+              <span>额度与账号</span>
+            </button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="appearance">
+              <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
+              </svg>
+              <span>主题与氛围</span>
+            </button>
+            <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="engine">
+              <svg class="w-4 h-4 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="16" height="16" rx="3"/>
+                <path d="M9 9h6v6H9z"/>
+              </svg>
+              <span>引擎与关于</span>
+            </button>
+          </nav>
+        </div>
+        <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
+          Hakimi · v1.0.8
+        </div>
+      </aside>
+
+      <!-- 右侧通透内容区 -->
+      <div class="settings-main">
+        <!-- 极简右上角关闭栏 -->
+        <div class="px-7 pt-5 pb-2 flex items-center justify-between gap-3 shrink-0">
+          <div id="usageUpdatedAt" class="text-[11.5px] text-sky-200/50 truncate">实时同步本机 Antigravity 账号状态</div>
           <div class="flex items-center gap-2 shrink-0">
-            <button id="btnRefreshUsage" type="button" class="top-btn inline-flex items-center gap-1.5" title="立即刷新账号额度">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <button id="btnRefreshUsage" type="button" class="h-7 px-2.5 rounded-lg bg-white/6 hover:bg-white/12 text-[11.5px] text-sky-100/85 hover:text-white inline-flex items-center gap-1.5 cursor-pointer transition" title="立即刷新账号额度">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
                 <path d="M21 3v6h-6"/>
               </svg>
               <span>刷新额度</span>
             </button>
-            <button id="btnCloseSettings" type="button" class="w-8 h-8 rounded-xl bg-white/7 hover:bg-white/16 border border-white/14 text-sky-100/85 hover:text-white flex items-center justify-center cursor-pointer transition" aria-label="关闭设置">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+            <button id="btnCloseSettings" type="button" class="w-7 h-7 rounded-full bg-white/6 hover:bg-white/15 text-sky-100/70 hover:text-white flex items-center justify-center cursor-pointer transition" aria-label="关闭设置">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
                 <path d="M18 6L6 18M6 6l12 12"/>
               </svg>
             </button>
           </div>
         </div>
 
-        <!-- 分栏导航 -->
-        <div class="settings-tabs" role="tablist" aria-label="设置分组">
-          <button type="button" class="settings-tab-btn active" role="tab" aria-selected="true" data-settings-tab="quota">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M18 20V10M12 20V4M6 20v-6"/>
-            </svg>
-            <span>额度与账号</span>
-          </button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="appearance">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
-            </svg>
-            <span>雪夜氛围</span>
-          </button>
-          <button type="button" class="settings-tab-btn" role="tab" aria-selected="false" data-settings-tab="engine">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="4" y="4" width="16" height="16" rx="3"/>
-              <path d="M9 9h6v6H9z"/>
-            </svg>
-            <span>引擎与关于</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 内容区 -->
-      <div class="flex-1 overflow-y-auto frost-scroll px-6 py-5">
-        <!-- Tab 1: 额度与账号 -->
-        <div id="settingsTabQuota" class="settings-tab-panel active space-y-5" role="tabpanel">
-          <section>
-            <div class="settings-section-title">
-              <span>账号额度用量</span>
-              <span id="usageStatusTag" class="text-[10.5px] px-2.5 py-0.5 rounded-full bg-sky-400/12 border border-sky-200/22 text-sky-100/90">同步中</span>
-            </div>
-            <div id="usageContent" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              <div class="quota-group-card md:col-span-2 text-[12.5px] text-sky-200/65 text-center py-8">正在获取实时额度信息…</div>
-            </div>
-            <p id="usageHint" class="text-[11.5px] text-sky-200/50 leading-relaxed mt-3 px-0.5">
-              同组模型共享 5 小时与每周额度，消耗与任务 Token 用量成正比；额度会随窗口时间自动刷新。
-            </p>
-          </section>
-
-          <section>
-            <div class="settings-section-title">
-              <span>运行环境</span>
-            </div>
-            <div class="quota-group-card grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2.5 text-[12px]">
-              <div class="flex items-center justify-between gap-3 min-w-0">
-                <span class="text-sky-200/58 shrink-0">CLI 后端</span>
-                <span id="settingsAgyStatus" class="text-sky-100/92 truncate">检测中…</span>
+        <!-- 内容滚动区 -->
+        <div class="flex-1 overflow-y-auto frost-scroll px-7 pt-2 pb-6">
+          <!-- Tab 1: 额度与账号 -->
+          <div id="settingsTabQuota" class="settings-tab-panel active space-y-5" role="tabpanel">
+            <section>
+              <div class="settings-section-title">
+                <span>账号额度用量</span>
+                <span id="usageStatusTag" class="text-[10.5px] px-2 py-0.5 rounded-full bg-sky-300/12 text-sky-200/85">同步中</span>
               </div>
-              <div class="flex items-center justify-between gap-3 min-w-0">
-                <span class="text-sky-200/58 shrink-0">当前工作区</span>
-                <span id="settingsWorkspacePath" class="text-sky-100/88 truncate" title="">-</span>
+              <div id="usageContent" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div class="quota-group-card md:col-span-2 text-[12.5px] text-sky-200/60 text-center py-8">正在获取实时额度信息…</div>
               </div>
-            </div>
-          </section>
-        </div>
+              <p id="usageHint" class="text-[11px] text-sky-200/45 leading-relaxed mt-3 px-0.5">
+                同组模型共享 5 小时与每周额度，消耗与任务 Token 用量成正比；额度会随窗口时间自动刷新。
+              </p>
+            </section>
 
-        <!-- Tab 2: 雪夜氛围与视觉偏好 -->
-        <div id="settingsTabAppearance" class="settings-tab-panel space-y-3" role="tabpanel">
-          <div class="settings-section-title">
-            <span>雪夜氛围与界面偏好</span>
+            <section>
+              <div class="settings-section-title">
+                <span>运行环境</span>
+              </div>
+              <div class="frost-group text-[12.5px]">
+                <div class="frost-group-row">
+                  <span class="text-sky-200/55 shrink-0">CLI 后端</span>
+                  <span id="settingsAgyStatus" class="text-white/88 truncate">检测中…</span>
+                </div>
+                <div class="frost-group-row">
+                  <span class="text-sky-200/55 shrink-0">当前工作区</span>
+                  <span id="settingsWorkspacePath" class="text-white/85 truncate" title="">-</span>
+                </div>
+              </div>
+            </section>
           </div>
-          <div class="space-y-3">
-            <div class="settings-row">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-                    <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
-                  </svg>
-                </span>
-                <div>
-                  <div class="text-[13.5px] text-white/94 font-medium">漫天飘雪</div>
-                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">开启背景六角冰晶雪花与景深飘落效果</div>
-                </div>
-              </div>
-              <button id="toggleSnow" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关漫天飘雪"></button>
-            </div>
 
-            <div class="settings-row">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 16c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5"/>
-                    <path d="M5 12c2-3.2 4.3-4.8 7-4.8s5 1.6 7 4.8" opacity="0.65"/>
-                    <path d="M3 20h18" opacity="0.45"/>
-                  </svg>
-                </span>
-                <div>
-                  <div class="text-[13.5px] text-white/94 font-medium">流光极光</div>
-                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">开启极光微动呼吸叠加层与色彩饱和度</div>
+          <!-- Tab 2: 主题与氛围 -->
+          <div id="settingsTabAppearance" class="settings-tab-panel space-y-5" role="tabpanel">
+            <section>
+              <div class="settings-section-title">
+                <span>主题与背景</span>
+                <div class="flex items-center gap-2.5">
+                  <input id="customWallpaperInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden" />
+                  <button id="btnClearWallpaper" type="button" class="hidden text-[11px] text-sky-200/65 hover:text-white transition cursor-pointer">恢复默认背景</button>
+                  <button id="btnUploadWallpaper" type="button" class="text-[11.5px] text-sky-300/90 hover:text-white inline-flex items-center gap-1 transition cursor-pointer">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="3" width="18" height="18" rx="2"/>
+                      <circle cx="8.5" cy="8.5" r="1.5"/>
+                      <path d="M21 15l-5-5L5 21"/>
+                    </svg>
+                    <span id="uploadWallpaperLabel">导入本地壁纸</span>
+                  </button>
                 </div>
               </div>
-              <button id="toggleAurora" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关流光极光"></button>
-            </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2" role="radiogroup" aria-label="氛围主题选择">
+                <button type="button" class="theme-card active" data-theme-id="winter-night" role="radio" aria-checked="true">
+                  <div class="theme-preview theme-preview-winter"></div>
+                  <div class="px-1 pt-1.5 flex items-center justify-between gap-1">
+                    <span class="text-[11.5px] text-white/92 font-medium truncate">冬日雪夜</span>
+                    <span class="text-[10px] text-sky-200/50 shrink-0">飘雪</span>
+                  </div>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="dawn-snow" role="radio" aria-checked="false">
+                  <div class="theme-preview theme-preview-dawn"></div>
+                  <div class="px-1 pt-1.5 flex items-center justify-between gap-1">
+                    <span class="text-[11.5px] text-white/92 font-medium truncate">晨曦初雪</span>
+                    <span class="text-[10px] text-sky-200/50 shrink-0">晨雪</span>
+                  </div>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="sakura-night" role="radio" aria-checked="false">
+                  <div class="theme-preview theme-preview-sakura"></div>
+                  <div class="px-1 pt-1.5 flex items-center justify-between gap-1">
+                    <span class="text-[11.5px] text-white/92 font-medium truncate">夜樱微雨</span>
+                    <span class="text-[10px] text-sky-200/50 shrink-0">落樱</span>
+                  </div>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="forest-firefly" role="radio" aria-checked="false">
+                  <div class="theme-preview theme-preview-forest"></div>
+                  <div class="px-1 pt-1.5 flex items-center justify-between gap-1">
+                    <span class="text-[11.5px] text-white/92 font-medium truncate">森海流萤</span>
+                    <span class="text-[10px] text-sky-200/50 shrink-0">流萤</span>
+                  </div>
+                </button>
+                <button type="button" class="theme-card" data-theme-id="deep-space" role="radio" aria-checked="false">
+                  <div class="theme-preview theme-preview-space"></div>
+                  <div class="px-1 pt-1.5 flex items-center justify-between gap-1">
+                    <span class="text-[11.5px] text-white/92 font-medium truncate">极简深空</span>
+                    <span class="text-[10px] text-sky-200/50 shrink-0">星尘</span>
+                  </div>
+                </button>
+              </div>
+            </section>
 
-            <div class="settings-row">
-              <div class="flex items-center gap-3">
-                <span class="w-8 h-8 rounded-xl bg-white/7 border border-white/12 flex items-center justify-center text-sky-200 shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                  </svg>
-                </span>
-                <div>
-                  <div class="text-[13.5px] text-white/94 font-medium">沉浸赏雪模式</div>
-                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">暂时收起主窗口，纯粹欣赏冬日雪夜壁纸</div>
+            <section>
+              <div class="settings-section-title">
+                <span>画面与氛围</span>
+              </div>
+              <div class="frost-group">
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3 min-w-0 flex-1">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                    </svg>
+                    <div class="min-w-0">
+                      <div class="text-[13px] text-white/92 font-medium">渲染画质预设</div>
+                      <div id="perfModeDesc" class="text-[11px] text-sky-200/50 mt-0.5 truncate">均衡模式：45fps 景深飘雪与极光层次</div>
+                    </div>
+                  </div>
+                  <div class="perf-segment shrink-0" role="radiogroup" aria-label="画质与性能档位">
+                    <button type="button" class="perf-seg-btn" data-perf-mode="low" role="radio" aria-checked="false">轻快</button>
+                    <button type="button" class="perf-seg-btn active" data-perf-mode="balanced" role="radio" aria-checked="true">均衡</button>
+                    <button type="button" class="perf-seg-btn" data-perf-mode="high" role="radio" aria-checked="false">极致</button>
+                  </div>
+                </div>
+
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                      <path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/>
+                    </svg>
+                    <div>
+                      <div class="text-[13px] text-white/92 font-medium">氛围粒子特效</div>
+                      <div class="text-[11px] text-sky-200/50 mt-0.5">随主题切换飘雪、落樱、流萤或微光星尘</div>
+                    </div>
+                  </div>
+                  <button id="toggleSnow" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关氛围粒子"></button>
+                </div>
+
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M3 16c2.5-4.5 5.5-6.5 9-6.5s6.5 2 9 6.5"/>
+                      <path d="M5 12c2-3.2 4.3-4.8 7-4.8s5 1.6 7 4.8" opacity="0.65"/>
+                    </svg>
+                    <div>
+                      <div class="text-[13px] text-white/92 font-medium">流光极光</div>
+                      <div class="text-[11px] text-sky-200/50 mt-0.5">开启背景呼吸微光叠加层与色彩层次</div>
+                    </div>
+                  </div>
+                  <button id="toggleAurora" type="button" class="frost-switch on" role="switch" aria-checked="true" aria-label="开关流光极光"></button>
+                </div>
+
+                <div class="frost-group-row">
+                  <div class="flex items-center gap-3">
+                    <svg class="w-[18px] h-[18px] text-sky-200/75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                    </svg>
+                    <div>
+                      <div class="text-[13px] text-white/92 font-medium">沉浸赏景模式</div>
+                      <div class="text-[11px] text-sky-200/50 mt-0.5">暂时收起主窗口，纯粹欣赏当前主题壁纸</div>
+                    </div>
+                  </div>
+                  <button id="btnModalImmersive" type="button" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 cursor-pointer transition">进入赏景</button>
                 </div>
               </div>
-              <button id="btnModalImmersive" type="button" class="top-btn">进入赏雪</button>
-            </div>
+            </section>
           </div>
-        </div>
 
-        <!-- Tab 3: 引擎与关于 -->
-        <div id="settingsTabEngine" class="settings-tab-panel space-y-5" role="tabpanel">
-          <section>
-            <div class="settings-section-title">
-              <span>AI 对话引擎</span>
-              <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11.5px] text-sky-300/80 hover:text-white transition">免费领 Gemini Key ↗</a>
-            </div>
-            <div class="quota-group-card space-y-3.5 text-[12.5px]">
-              <div class="flex items-center justify-between gap-4">
-                <div>
-                  <div class="text-white/92 font-medium">当前引擎</div>
-                  <div class="text-[11.5px] text-sky-200/55 mt-0.5">可自由切换 Antigravity Pro 订阅或自带 Gemini API Key</div>
-                </div>
-                <select id="engineSelect" class="frost-select !max-w-[230px] shrink-0">
-                  <option value="agy">Antigravity Pro (agy CLI)</option>
-                  <option value="gemini-api">Gemini API Key（自带 Key）</option>
-                </select>
+          <!-- Tab 3: 引擎与关于 -->
+          <div id="settingsTabEngine" class="settings-tab-panel space-y-5" role="tabpanel">
+            <section>
+              <div class="settings-section-title">
+                <span>AI 对话引擎</span>
+                <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="text-[11.5px] text-sky-300/85 hover:text-white transition">免费领 Gemini Key ↗</a>
               </div>
-              <div id="geminiKeyConfig" class="hidden space-y-3 pt-3 border-t border-white/10">
-                <div class="space-y-1.5">
-                  <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/72">Gemini API Key（仅保存在本机用户目录）</label>
-                  <input
-                    id="geminiApiKeyInput"
-                    type="password"
-                    placeholder="AIzaSy..."
-                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950/55 border border-white/16 text-[12.5px] text-white outline-none focus:border-sky-300/60 transition"
-                  />
+              <div class="frost-group text-[12.5px]">
+                <div class="frost-group-row">
+                  <div>
+                    <div class="text-white/92 font-medium">当前引擎</div>
+                    <div class="text-[11px] text-sky-200/50 mt-0.5">支持 Antigravity Pro 订阅或自带 Gemini API Key</div>
+                  </div>
+                  <select id="engineSelect" class="frost-select !max-w-[220px] shrink-0">
+                    <option value="agy">Antigravity Pro (agy CLI)</option>
+                    <option value="gemini-api">Gemini API Key（自带 Key）</option>
+                  </select>
                 </div>
-                <div class="space-y-1.5">
-                  <label for="geminiBaseUrlInput" class="block text-[11.5px] text-sky-200/72">API Base URL（留空默认官方地址）</label>
-                  <input
-                    id="geminiBaseUrlInput"
-                    type="text"
-                    placeholder="https://generativelanguage.googleapis.com"
-                    class="w-full px-3.5 py-2 rounded-xl bg-slate-950/55 border border-white/16 text-[12.5px] text-white outline-none focus:border-sky-300/60 transition"
-                  />
-                </div>
-                <div class="flex items-center justify-between pt-1">
-                  <span id="geminiSaveHint" class="text-[11.5px] text-emerald-300/85"></span>
-                  <button id="btnSaveGeminiConfig" type="button" class="btn-frost-primary !h-8 !px-4 !text-[12px]">保存配置</button>
+                <div id="geminiKeyConfig" class="hidden px-4 pb-4 pt-3 border-t border-white/6 space-y-3">
+                  <div class="space-y-1.5">
+                    <label for="geminiApiKeyInput" class="block text-[11.5px] text-sky-200/70">Gemini API Key（仅保存在本机用户目录）</label>
+                    <input
+                      id="geminiApiKeyInput"
+                      type="password"
+                      placeholder="AIzaSy..."
+                      class="w-full px-3.5 py-2 rounded-xl bg-slate-950/45 border border-white/12 text-[12.5px] text-white outline-none focus:border-sky-300/55 transition"
+                    />
+                  </div>
+                  <div class="space-y-1.5">
+                    <label for="geminiBaseUrlInput" class="block text-[11.5px] text-sky-200/70">API Base URL（留空默认官方地址）</label>
+                    <input
+                      id="geminiBaseUrlInput"
+                      type="text"
+                      placeholder="https://generativelanguage.googleapis.com"
+                      class="w-full px-3.5 py-2 rounded-xl bg-slate-950/45 border border-white/12 text-[12.5px] text-white outline-none focus:border-sky-300/55 transition"
+                    />
+                  </div>
+                  <div class="flex items-center justify-between pt-1">
+                    <span id="geminiSaveHint" class="text-[11.5px] text-emerald-300/85"></span>
+                    <button id="btnSaveGeminiConfig" type="button" class="btn-frost-primary !h-8 !px-4 !text-[12px]">保存配置</button>
+                  </div>
                 </div>
               </div>
-            </div>
-          </section>
+            </section>
 
-          <section>
-            <div class="settings-section-title">
-              <span>关于与开源</span>
-            </div>
-            <div class="quota-group-card flex items-center justify-between gap-4 text-[12px]">
-              <div>
-                <div class="text-white/92 font-medium">Hakimi Winter Night</div>
-                <div class="text-[11.5px] text-sky-200/55 mt-0.5">开源许可协议 GPL-3.0</div>
+            <section>
+              <div class="settings-section-title">
+                <span>关于与开源</span>
               </div>
-              <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="btn-frost-ghost !h-8 !px-3.5 !text-[12px]">
-                <span>innocence-Cyang · v1.0.7 ↗</span>
-              </a>
-            </div>
-          </section>
+              <div class="frost-group text-[12.5px]">
+                <div class="frost-group-row">
+                  <div>
+                    <div class="text-white/92 font-medium">Hakimi Winter Night</div>
+                    <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
+                  </div>
+                  <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
+                    <span>innocence-Cyang · v1.0.8 ↗</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+          </div>
         </div>
       </div>
     </div>
@@ -2212,17 +2498,55 @@
     let H = window.innerHeight;
     let dpr = 1;
 
+    const PERF_CONFIGS = {
+      low: { count: 32, maxDpr: 1, frameInterval: 33, bokeh: false, speedMul: 1.5 },
+      balanced: { count: 64, maxDpr: 1.5, frameInterval: 22, bokeh: true, speedMul: 1.25 },
+      high: { count: 88, maxDpr: 2, frameInterval: 0, bokeh: true, speedMul: 1.0 }
+    };
+    let activePerfCfg = PERF_CONFIGS.balanced;
+
     const flakes = [];
-    const FLAKE_COUNT = 64;
+
+    function syncFlakeCount() {
+      const target = activePerfCfg.count;
+      while (flakes.length < target) flakes.push(createFlake(true));
+      if (flakes.length > target) flakes.length = target;
+    }
 
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      // 飘雪本身带柔焦感，固定 1x 分辨率即可大幅降低高分屏 GPU 合成负担
-      dpr = 1;
-      canvas.width = W;
-      canvas.height = H;
-      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      dpr = Math.min(window.devicePixelRatio || 1, activePerfCfg.maxDpr);
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    let activeThemeId = 'winter-night';
+
+    window.__applySnowPerfMode = function(mode) {
+      activePerfCfg = PERF_CONFIGS[mode] || PERF_CONFIGS.balanced;
+      syncFlakeCount();
+      resize();
+      ensureSnowLoop();
+    };
+
+    window.__applyParticleTheme = function(themeId) {
+      activeThemeId = themeId || 'winter-night';
+      ensureSnowLoop();
+    };
+
+    function drawSakuraPetal(x, y, size, rot, alpha) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = `rgba(255, 204, 224, ${alpha * 0.85})`;
+      ctx.beginPath();
+      ctx.moveTo(0, -size);
+      ctx.bezierCurveTo(size * 0.85, -size * 0.65, size * 0.75, size * 0.6, 0, size);
+      ctx.bezierCurveTo(-size * 0.75, size * 0.6, -size * 0.85, -size * 0.65, 0, -size);
+      ctx.fill();
+      ctx.restore();
     }
 
     function createFlake(randomY = true) {
@@ -2265,7 +2589,7 @@
       ctx.restore();
     }
 
-    for (let i = 0; i < FLAKE_COUNT; i++) flakes.push(createFlake(true));
+    syncFlakeCount();
 
     // 指尖许愿流星系统
     const meteors = [];
@@ -2299,24 +2623,25 @@
         ctx.clearRect(0, 0, W, H);
         return;
       }
-      // 限制在 ~30fps，飘雪柔和流畅的同时将 GPU 模糊重绘开销减半
-      if (now && now - lastSnowFrame < 32) {
+      // 按画质档位控制帧率：极致 60fps / 均衡 45fps / 轻快 30fps
+      if (activePerfCfg.frameInterval > 0 && now && now - lastSnowFrame < activePerfCfg.frameInterval) {
         snowRafId = requestAnimationFrame(loop);
         return;
       }
       lastSnowFrame = now || performance.now();
+      const sp = activePerfCfg.speedMul;
       tick++;
       ctx.clearRect(0, 0, W, H);
 
       // 偶发远景流星
-      if (Math.random() < 0.0012 && meteors.length < 2) {
+      if (Math.random() < 0.0007 * sp && meteors.length < 2) {
         spawnMeteor();
       }
       for (let i = meteors.length - 1; i >= 0; i--) {
         const m = meteors[i];
-        m.x += m.vx * 1.4;
-        m.y += m.vy * 1.4;
-        m.life -= m.decay * 1.4;
+        m.x += m.vx * sp;
+        m.y += m.vy * sp;
+        m.life -= m.decay * sp;
         if (m.life <= 0) {
           meteors.splice(i, 1);
           continue;
@@ -2343,9 +2668,57 @@
       }
 
       for (const f of flakes) {
-        f.y += f.speedY * 1.5;
-        f.x += (f.drift + Math.sin(tick * f.swayFreq * 1.5 + f.phase) * f.swayAmp) * 1.5;
-        f.rot += f.rotSpeed * 1.5;
+        if (activeThemeId === 'sakura-night') {
+          f.y += f.speedY * sp * 1.15;
+          f.x += (f.drift - 0.35 + Math.sin(tick * f.swayFreq * sp + f.phase) * f.swayAmp * 1.4) * sp;
+          f.rot += f.rotSpeed * sp * 2.2;
+          if (f.y > H + 24) { f.y = -18; f.x = Math.random() * W; }
+          if (f.x > W + 24) f.x = -18;
+          if (f.x < -24) f.x = W + 18;
+          drawSakuraPetal(f.x, f.y, f.kind === 0 ? f.size * 2.4 : f.size * 1.15, f.rot, f.alpha);
+          continue;
+        }
+
+        if (activeThemeId === 'forest-firefly') {
+          f.y -= f.speedY * sp * 0.45;
+          f.x += Math.sin(tick * f.swayFreq * sp * 0.9 + f.phase) * f.swayAmp * 0.9;
+          if (f.y < -24) { f.y = H + 18; f.x = Math.random() * W; }
+          if (f.x > W + 24) f.x = -18;
+          if (f.x < -24) f.x = W + 18;
+          const pulse = 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tick * 0.045 + f.phase * 3));
+          const r = f.kind === 0 ? 2.2 : 3.6;
+          if (activePerfCfg.bokeh) {
+            const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, r * 3.2);
+            g.addColorStop(0, `rgba(217, 255, 224, ${f.alpha * pulse})`);
+            g.addColorStop(0.45, `rgba(110, 231, 183, ${f.alpha * pulse * 0.45})`);
+            g.addColorStop(1, 'rgba(110, 231, 183, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, r * 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = `rgba(167, 243, 208, ${f.alpha * pulse})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          continue;
+        }
+
+        if (activeThemeId === 'deep-space') {
+          f.y -= f.speedY * sp * 0.14;
+          if (f.y < -12) { f.y = H + 12; f.x = Math.random() * W; }
+          const twinkle = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(tick * 0.03 + f.phase * 4));
+          ctx.fillStyle = `rgba(224, 231, 255, ${f.alpha * twinkle * 0.75})`;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, Math.min(f.size, 1.8), 0, Math.PI * 2);
+          ctx.fill();
+          continue;
+        }
+
+        f.y += f.speedY * sp;
+        f.x += (f.drift + Math.sin(tick * f.swayFreq * sp + f.phase) * f.swayAmp) * sp;
+        f.rot += f.rotSpeed * sp;
         if (f.y > H + 24) { f.y = -18; f.x = Math.random() * W; }
         if (f.x > W + 24) f.x = -18;
         if (f.x < -24) f.x = W + 18;
@@ -2356,10 +2729,21 @@
           ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
           ctx.fill();
         } else if (f.kind === 1) {
-          ctx.fillStyle = `rgba(220, 240, 255, ${f.alpha * 0.65})`;
-          ctx.beginPath();
-          ctx.arc(f.x, f.y, f.size * 0.85, 0, Math.PI * 2);
-          ctx.fill();
+          if (activePerfCfg.bokeh) {
+            const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size);
+            g.addColorStop(0, `rgba(235, 246, 255, ${f.alpha})`);
+            g.addColorStop(0.55, `rgba(205, 232, 255, ${f.alpha * 0.45})`);
+            g.addColorStop(1, 'rgba(205, 232, 255, 0)');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = `rgba(220, 240, 255, ${f.alpha * 0.65})`;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.size * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          }
         } else {
           drawCrystal(f.x, f.y, f.size, f.rot, f.alpha);
         }
@@ -2594,7 +2978,19 @@
     let prefs = loadPrefs();
     let activeId = sessions[0].id;
     let historyConvs = [];
-    let isStreaming = false;
+    // 按会话独立的并发运行状态（支持多会话并行 + 工作中继续发消息自动排队）
+    const sessionRuntimes = new Map();
+    function getSessionRuntime(sessionId) {
+      if (!sessionRuntimes.has(sessionId)) {
+        sessionRuntimes.set(sessionId, { streaming: false, controller: null, queue: [] });
+      }
+      return sessionRuntimes.get(sessionId);
+    }
+    function isSessionStreaming(sessionId) {
+      return Boolean(sessionId && sessionRuntimes.get(sessionId)?.streaming);
+    }
+    const btnStopStream = document.getElementById('btnStopStream');
+    const queuedMessagesBarEl = document.getElementById('queuedMessagesBar');
     let backendMode = 'demo';
 
     const sessionListEl = document.getElementById('sessionList');
@@ -3409,6 +3805,8 @@
       const scoped = getSessionsForCurrentProject();
       sessionListEl.innerHTML = '';
       scoped.forEach((s) => {
+        const running = isSessionStreaming(s.id);
+        const queuedCount = (sessionRuntimes.get(s.id)?.queue || []).length;
         const item = document.createElement('div');
         item.className = `nav-item ${s.id === activeId ? 'active' : ''}`;
         item.title = `${s.title}（双击可重命名）`;
@@ -3416,6 +3814,7 @@
           <div class="flex items-center gap-2 min-w-0 flex-1">
             <span class="${s.id === activeId ? 'text-sky-100 drop-shadow-[0_0_8px_rgba(255,255,255,0.85)]' : 'text-sky-200/75'}">${icons.sparkle}</span>
             <span class="session-title truncate flex-1">${escapeHtml(s.title)}</span>
+            ${running ? `<span class="w-2 h-2 rounded-full bg-sky-300 animate-pulse shadow-[0_0_8px_rgba(125,211,252,0.95)] shrink-0" title="正在后台回复${queuedCount ? `（另有 ${queuedCount} 条待发）` : ''}"></span>` : ''}
           </div>
           ${scoped.length > 1 ? '<button type="button" class="nav-del" title="删除对话">✕</button>' : ''}
         `;
@@ -3570,7 +3969,7 @@
             </div>
           `;
         } else {
-          const isActiveStream = isStreaming && idx === current.messages.length - 1;
+          const isActiveStream = isSessionStreaming(current.id) && idx === current.messages.length - 1;
           row.classList.add('flex', 'items-start', 'gap-3');
           const statusLine = m.statusText
             ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
@@ -3603,18 +4002,67 @@
       });
 
       messageListEl.scrollTop = messageListEl.scrollHeight;
+      syncComposerForActiveSession();
     }
 
-    // 流式输出局部增量更新（避免每收到一个字就清空重建整页聊天 DOM）
+    function syncComposerForActiveSession() {
+      const rt = activeId ? getSessionRuntime(activeId) : null;
+      const streaming = Boolean(rt && rt.streaming);
+      if (btnStopStream) {
+        btnStopStream.classList.toggle('hidden', !streaming);
+      }
+      if (chatInput) {
+        chatInput.placeholder = streaming
+          ? 'AI 正在回复中… 可直接继续输入并回车排队，当前完成后自动衔接发送'
+          : '输入你想问的问题…（支持 Ctrl+V 粘贴截图，Enter 发送，Shift+Enter 换行）';
+      }
+      renderQueuedMessagesBar();
+    }
+
+    function renderQueuedMessagesBar() {
+      if (!queuedMessagesBarEl) return;
+      const rt = activeId ? sessionRuntimes.get(activeId) : null;
+      const q = rt && Array.isArray(rt.queue) ? rt.queue : [];
+      if (q.length === 0) {
+        queuedMessagesBarEl.classList.add('hidden');
+        queuedMessagesBarEl.innerHTML = '';
+        return;
+      }
+      queuedMessagesBarEl.classList.remove('hidden');
+      queuedMessagesBarEl.innerHTML = '';
+      q.forEach((item, idx) => {
+        const pill = document.createElement('div');
+        pill.className = 'flex items-center justify-between gap-2.5 px-3 py-1.5 rounded-xl bg-sky-300/12 border border-sky-200/22 text-[12px] text-sky-100/92';
+        const previewText = item.text || `[${item.images.length} 张图片]`;
+        pill.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-300 animate-pulse shrink-0"></span>
+            <span class="text-[10.5px] text-sky-200/70 shrink-0">排队 #${idx + 1}</span>
+            <span class="truncate">${escapeHtml(previewText)}</span>
+          </div>
+          <button type="button" class="text-sky-200/60 hover:text-white px-1 cursor-pointer transition shrink-0" title="撤回此条排队消息">✕</button>
+        `;
+        pill.querySelector('button').addEventListener('click', () => {
+          rt.queue.splice(idx, 1);
+          renderQueuedMessagesBar();
+          renderSessions();
+        });
+        queuedMessagesBarEl.appendChild(pill);
+      });
+    }
+
+    // 流式输出局部增量更新（仅在目标会话为当前激活会话时更新 DOM）
     let streamRenderRaf = null;
-    let pendingStreamMsg = null;
-    function scheduleStreamBubbleUpdate(msg) {
-      pendingStreamMsg = msg;
+    let pendingStreamPayload = null;
+    function scheduleStreamBubbleUpdate(sessionId, msg) {
+      if (sessionId !== activeId) return;
+      pendingStreamPayload = { sessionId, msg };
       if (streamRenderRaf) return;
       streamRenderRaf = requestAnimationFrame(() => {
         streamRenderRaf = null;
-        const m = pendingStreamMsg;
-        if (!m) return;
+        const payload = pendingStreamPayload;
+        if (!payload || payload.sessionId !== activeId) return;
+        const m = payload.msg;
         const bubble = document.getElementById('activeStreamBubble');
         if (!bubble) {
           renderMessages();
@@ -3646,90 +4094,71 @@
       }
     });
 
-    chatForm.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (isStreaming) return;
-      const text = chatInput.value.trim();
-      const imgsToSend = pendingImages.slice();
-      if (!text && imgsToSend.length === 0) return;
-      const current = sessions.find((s) => s.id === activeId);
-      if (!current) return;
+    if (btnStopStream) {
+      btnStopStream.addEventListener('click', () => {
+        const rt = activeId ? sessionRuntimes.get(activeId) : null;
+        if (rt && rt.streaming && rt.controller) {
+          rt.controller.abort();
+        }
+      });
+    }
 
-      if ((current.title === '冬日雪夜' || current.title.startsWith('新对话')) && current.messages.length <= 1) {
+    async function runSessionTurn(targetSession, text, imgsToSend) {
+      const rt = getSessionRuntime(targetSession.id);
+      if ((targetSession.title === '冬日雪夜' || targetSession.title.startsWith('新对话')) && targetSession.messages.length <= 1) {
         const titleSeed = text || '图片分析';
-        current.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
+        targetSession.title = titleSeed.slice(0, 14) + (titleSeed.length > 14 ? '…' : '');
         renderSessions();
       }
 
-      current.messages.push({
+      targetSession.messages.push({
         role: 'user',
         text,
         images: imgsToSend.map(i => i.url || i.preview)
       });
-      chatInput.value = '';
-      pendingImages = [];
-      renderPendingImages();
-      autoResizeInput();
       saveSessions();
-      renderMessages();
+      if (targetSession.id === activeId) renderMessages();
 
       const activeEngine = getActiveEngine();
       if (location.protocol === 'file:' || (activeEngine === 'agy' && backendMode !== 'pro')) {
         setTimeout(() => {
-          current.messages.push({
+          targetSession.messages.push({
             role: 'ai',
             text: activeEngine === 'agy'
               ? '尚未检测到本机 `agy` CLI。你可以安装并登录 `agy`，或者点击左下角 **「设置与额度」** 切换到 **Gemini API Key** 引擎直接使用。'
               : '当前为离线预览模式，请通过桌面客户端或 `启动冬日雪夜客户端.bat` 启动后对话。'
           });
           saveSessions();
-          renderMessages();
+          if (targetSession.id === activeId) renderMessages();
         }, 260);
         return;
       }
 
       if (activeEngine === 'gemini-api' && !prefs.geminiApiKey) {
         setTimeout(() => {
-          current.messages.push({
+          targetSession.messages.push({
             role: 'ai',
-            text: '请先点击左下角 **「设置与额度 → AI 对话引擎」** 填写你的 Gemini API Key 后再发送消息。'
+            text: '请先点击左下角 **「设置与额度 → 引擎与关于」** 填写你的 Gemini API Key 后再发送消息。'
           });
           saveSessions();
-          renderMessages();
+          if (targetSession.id === activeId) renderMessages();
         }, 200);
         return;
       }
 
-      let activeAbortController = null;
-      const SEND_ORB_HTML = `<svg class="w-5 h-5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.9)]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z"/></svg>`;
-      const STOP_ORB_HTML = `<svg class="w-3.5 h-3.5 text-white drop-shadow-[0_0_6px_rgba(255,255,255,0.85)]" viewBox="0 0 16 16" fill="currentColor"><rect x="2.5" y="2.5" width="11" height="11" rx="2.5"/></svg>`;
+      rt.streaming = true;
+      rt.controller = new AbortController();
+      let wasAborted = false;
+      const selectedModel = modelSelectEl.value;
+      const selectedModelLabel = modelSelectEl.options[modelSelectEl.selectedIndex]?.text || '';
+      const selectedMode = modeSelectEl.value;
+      const turnWorkspace = targetSession.workspaceDir || currentWorkspace || '';
 
-      function setSendButtonMode(streaming) {
-        btnSend.classList.toggle('stopping', streaming);
-        btnSend.type = streaming ? 'button' : 'submit';
-        btnSend.title = streaming ? '停止生成' : '发送消息';
-        btnSend.innerHTML = streaming ? STOP_ORB_HTML : SEND_ORB_HTML;
-      }
-
-      if (!btnSend.dataset.stopBound) {
-        btnSend.dataset.stopBound = '1';
-        btnSend.addEventListener('click', (ev) => {
-          if (isStreaming && window.__hakimiAbortController) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            window.__hakimiAbortController.abort();
-          }
-        });
-      }
-
-      isStreaming = true;
-      activeAbortController = new AbortController();
-      window.__hakimiAbortController = activeAbortController;
-      setSendButtonMode(true);
       const aiMsg = { role: 'ai', text: '', statusText: activeEngine === 'gemini-api' ? '正在连接 Gemini API…' : '正在连接模型思考…', meta: '' };
-      const historyForGemini = current.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text || '' }));
-      current.messages.push(aiMsg);
-      renderMessages();
+      const historyForGemini = targetSession.messages.slice(-13, -1).map(m => ({ role: m.role, text: m.text || '' }));
+      targetSession.messages.push(aiMsg);
+      renderSessions();
+      if (targetSession.id === activeId) renderMessages();
 
       try {
         const endpoint = activeEngine === 'gemini-api' ? '/api/chat-gemini' : '/api/chat';
@@ -3738,22 +4167,22 @@
               prompt: text,
               images: imgsToSend.map(i => i.path).filter(Boolean),
               history: historyForGemini,
-              model: modelSelectEl.value,
+              model: selectedModel,
               apiKey: prefs.geminiApiKey || '',
               apiBaseUrl: prefs.geminiBaseUrl || ''
             }
           : {
               prompt: text,
               images: imgsToSend.map(i => i.path).filter(Boolean),
-              model: modelSelectEl.value,
-              mode: modeSelectEl.value,
-              conversationId: current.conversationId || '',
-              workspaceDir: currentWorkspace || ''
+              model: selectedModel,
+              mode: selectedMode,
+              conversationId: targetSession.conversationId || '',
+              workspaceDir: turnWorkspace
             };
 
         const resp = await fetch(endpoint, {
           method: 'POST',
-          signal: activeAbortController.signal,
+          signal: rt.controller.signal,
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(reqPayload)
         });
@@ -3763,7 +4192,7 @@
           aiMsg.statusText = '';
           aiMsg.text = errData.error || `请求失败（HTTP ${resp.status}）`;
           saveSessions();
-          renderMessages();
+          if (targetSession.id === activeId) renderMessages();
           return;
         }
 
@@ -3785,31 +4214,32 @@
             if (raw === '[DONE]') continue;
             try {
               const evt = JSON.parse(raw);
-              if (evt.conversationId && !current.conversationId) {
-                current.conversationId = evt.conversationId;
-                convBadgeEl.textContent = `会话已同步 (${evt.conversationId.slice(0, 8)})`;
+              if (evt.conversationId && !targetSession.conversationId) {
+                targetSession.conversationId = evt.conversationId;
+                if (targetSession.id === activeId) {
+                  convBadgeEl.textContent = `会话已同步 (${evt.conversationId.slice(0, 8)})`;
+                }
               }
               if (evt.status) {
                 aiMsg.statusText = evt.status;
-                scheduleStreamBubbleUpdate(aiMsg);
+                scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
               }
               if (evt.delta) {
                 aiMsg.statusText = '';
                 aiMsg.text += evt.delta;
-                scheduleStreamBubbleUpdate(aiMsg);
+                scheduleStreamBubbleUpdate(targetSession.id, aiMsg);
               }
               if (evt.error) {
                 aiMsg.statusText = '';
                 aiMsg.text = aiMsg.text ? `${aiMsg.text}\n\n[提示] ${evt.error}` : evt.error;
-                renderMessages();
+                if (targetSession.id === activeId) renderMessages();
               }
               if (evt.done) {
                 aiMsg.statusText = '';
                 if (evt.duration) {
-                  const modelLabel = modelSelectEl.options[modelSelectEl.selectedIndex]?.text || '';
-                  aiMsg.meta = `${modelLabel} · ${evt.duration.toFixed(1)}s`;
+                  aiMsg.meta = `${selectedModelLabel} · ${evt.duration.toFixed(1)}s`;
                 }
-                renderMessages();
+                if (targetSession.id === activeId) renderMessages();
               }
             } catch {}
           }
@@ -3820,28 +4250,63 @@
           aiMsg.text = '（本次操作未产生文本回复，请尝试切换「自动模式」或换一个问题）';
         }
         saveSessions();
-        renderMessages();
+        if (targetSession.id === activeId) renderMessages();
         loadHistoryConversations();
         loadUsage(true);
       } catch (err) {
         aiMsg.statusText = '';
         if (err && err.name === 'AbortError') {
+          wasAborted = true;
           if (!aiMsg.text.trim()) {
             aiMsg.text = '（已手动停止生成）';
           }
           aiMsg.meta = aiMsg.meta ? `${aiMsg.meta} · 已停止` : '已手动停止';
-          showToast('已停止生成');
+          showToast('已停止当前对话生成');
         } else {
           aiMsg.text = `连接本地服务失败：${err.message}`;
         }
         saveSessions();
-        renderMessages();
+        if (targetSession.id === activeId) renderMessages();
       } finally {
-        isStreaming = false;
-        window.__hakimiAbortController = null;
-        setSendButtonMode(false);
-        renderMessages();
+        rt.streaming = false;
+        rt.controller = null;
+        renderSessions();
+        if (targetSession.id === activeId) renderMessages();
+
+        // 若该会话在工作中收到了新排队的 follow-up 消息，当前轮结束后自动无缝衔接发送
+        if (!wasAborted && rt.queue.length > 0) {
+          const nextTurn = rt.queue.shift();
+          renderSessions();
+          if (targetSession.id === activeId) renderQueuedMessagesBar();
+          runSessionTurn(targetSession, nextTurn.text, nextTurn.images);
+        }
       }
+    }
+
+    chatForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      const imgsToSend = pendingImages.slice();
+      if (!text && imgsToSend.length === 0) return;
+      const current = sessions.find((s) => s.id === activeId);
+      if (!current) return;
+
+      chatInput.value = '';
+      pendingImages = [];
+      renderPendingImages();
+      autoResizeInput();
+
+      const rt = getSessionRuntime(current.id);
+      if (rt.streaming) {
+        // AI 正在工作中：直接加入当前会话排队队列，不打断当前生成
+        rt.queue.push({ text, images: imgsToSend });
+        renderQueuedMessagesBar();
+        renderSessions();
+        showToast('已加入发送队列，当前回复完成后自动衔接');
+        return;
+      }
+
+      runSessionTurn(current, text, imgsToSend);
     });
 
     document.getElementById('btnNewChat').addEventListener('click', () => {
@@ -4264,6 +4729,8 @@
       Object.entries(settingsTabPanels).forEach(([key, panel]) => {
         if (panel) panel.classList.toggle('active', key === tabKey);
       });
+      if (btnRefreshUsage) btnRefreshUsage.style.display = tabKey === 'quota' ? '' : 'none';
+      if (usageUpdatedAtEl) usageUpdatedAtEl.style.visibility = tabKey === 'quota' ? 'visible' : 'hidden';
     }
     settingsTabBtns.forEach((btn) => {
       btn.addEventListener('click', () => switchSettingsTab(btn.dataset.settingsTab));
@@ -4476,6 +4943,161 @@
     btnZoomIn.addEventListener('click', () => setLightboxScale(lbScale + 0.25));
     btnZoomReset.addEventListener('click', () => setLightboxScale(1));
     btnCloseLightbox.addEventListener('click', closeLightbox);
+
+    const THEME_META = {
+      'winter-night': { subtitle: '冬日雪夜 · 哈基米', immersive: '☾ 正在静谧赏雪' },
+      'dawn-snow': { subtitle: '晨曦初雪 · 哈基米', immersive: '☀ 正在静赏晨雪' },
+      'sakura-night': { subtitle: '夜樱微雨 · 哈基米', immersive: '☾ 正在静谧赏樱' },
+      'forest-firefly': { subtitle: '森海流萤 · 哈基米', immersive: '☾ 正在林间观萤' },
+      'deep-space': { subtitle: '极简深空 · 哈基米', immersive: '☾ 正在静望星空' }
+    };
+    const THEME_IDS = Object.keys(THEME_META);
+    const themeCards = Array.from(document.querySelectorAll('[data-theme-id]'));
+    const wallpaperBgEl = document.querySelector('.wallpaper-bg');
+    const brandSubtitleEl = document.getElementById('brandSubtitle');
+    const immersiveStatusTextEl = document.getElementById('immersiveStatusText');
+    const customWallpaperInput = document.getElementById('customWallpaperInput');
+    const btnUploadWallpaper = document.getElementById('btnUploadWallpaper');
+    const btnClearWallpaper = document.getElementById('btnClearWallpaper');
+    const uploadWallpaperLabel = document.getElementById('uploadWallpaperLabel');
+
+    function syncThemeCopy(themeId) {
+      const hasCustom = document.body.classList.contains('has-custom-wallpaper');
+      const meta = THEME_META[themeId] || THEME_META['winter-night'];
+      if (brandSubtitleEl) {
+        brandSubtitleEl.textContent = hasCustom ? '静谧夜境 · 哈基米' : meta.subtitle;
+      }
+      if (immersiveStatusTextEl) {
+        immersiveStatusTextEl.textContent = hasCustom ? '☾ 正在沉浸赏景' : meta.immersive;
+      }
+    }
+
+    function applyThemePref(themeId) {
+      const t = THEME_IDS.includes(themeId) ? themeId : 'winter-night';
+      THEME_IDS.forEach((id) => document.body.classList.remove(`theme-${id}`));
+      document.body.classList.add(`theme-${t}`);
+      themeCards.forEach((card) => {
+        const active = card.dataset.themeId === t;
+        card.classList.toggle('active', active);
+        card.setAttribute('aria-checked', String(active));
+      });
+      syncThemeCopy(t);
+      if (typeof window.__applyParticleTheme === 'function') {
+        window.__applyParticleTheme(t);
+      }
+    }
+
+    function applyCustomWallpaper(url) {
+      if (url && wallpaperBgEl) {
+        document.body.classList.add('has-custom-wallpaper');
+        wallpaperBgEl.style.backgroundImage = `url('${url}')`;
+        if (btnClearWallpaper) btnClearWallpaper.classList.remove('hidden');
+        if (uploadWallpaperLabel) uploadWallpaperLabel.textContent = '更换本地壁纸';
+      } else {
+        document.body.classList.remove('has-custom-wallpaper');
+        if (wallpaperBgEl) wallpaperBgEl.style.backgroundImage = '';
+        if (btnClearWallpaper) btnClearWallpaper.classList.add('hidden');
+        if (uploadWallpaperLabel) uploadWallpaperLabel.textContent = '导入本地壁纸';
+      }
+      syncThemeCopy(prefs.theme || 'winter-night');
+    }
+
+    applyThemePref(prefs.theme || 'winter-night');
+    if (prefs.customWallpaper && location.protocol !== 'file:') {
+      applyCustomWallpaper(`/api/wallpaper/current?t=${Date.now()}`);
+    }
+
+    themeCards.forEach((card) => {
+      card.addEventListener('click', () => {
+        const t = card.dataset.themeId;
+        applyThemePref(t);
+        prefs.theme = t;
+        savePrefs(prefs);
+      });
+    });
+
+    if (btnUploadWallpaper && customWallpaperInput) {
+      btnUploadWallpaper.addEventListener('click', () => customWallpaperInput.click());
+      customWallpaperInput.addEventListener('change', async () => {
+        const file = customWallpaperInput.files && customWallpaperInput.files[0];
+        customWallpaperInput.value = '';
+        if (!file) return;
+        if (file.size > 15 * 1024 * 1024) {
+          showToast('壁纸图片请控制在 15MB 以内');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async () => {
+          const dataUrl = String(reader.result || '');
+          if (location.protocol === 'file:') {
+            applyCustomWallpaper(dataUrl);
+            return;
+          }
+          try {
+            const resp = await fetch('/api/wallpaper', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ dataUrl })
+            });
+            const res = await resp.json();
+            if (res && res.ok && res.url) {
+              applyCustomWallpaper(res.url);
+              prefs.customWallpaper = true;
+              savePrefs(prefs);
+              showToast('自定义壁纸已保存并生效');
+            } else {
+              showToast(res?.error || '保存壁纸失败');
+            }
+          } catch {
+            showToast('保存壁纸失败，请重试');
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    if (btnClearWallpaper) {
+      btnClearWallpaper.addEventListener('click', async () => {
+        applyCustomWallpaper('');
+        prefs.customWallpaper = false;
+        savePrefs(prefs);
+        if (location.protocol !== 'file:') {
+          try { await fetch('/api/wallpaper', { method: 'DELETE' }); } catch {}
+        }
+        showToast('已恢复默认主题背景');
+      });
+    }
+
+    const perfModeBtns = Array.from(document.querySelectorAll('[data-perf-mode]'));
+    const perfModeDescEl = document.getElementById('perfModeDesc');
+    const PERF_DESCS = {
+      low: '轻快省电：30fps 轻量飘雪与低模糊渲染，老电脑/核显也丝滑',
+      balanced: '均衡模式：45fps Bokeh 景深飘雪与极光层次，兼顾颜值与流畅',
+      high: '极致画质：60fps 高清六角飘雪、景深光斑与完整多层霜玻璃层次'
+    };
+    function applyPerfMode(mode) {
+      const m = PERF_DESCS[mode] ? mode : 'balanced';
+      document.body.classList.remove('perf-low', 'perf-balanced', 'perf-high');
+      document.body.classList.add(`perf-${m}`);
+      perfModeBtns.forEach((btn) => {
+        const active = btn.dataset.perfMode === m;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-checked', String(active));
+      });
+      if (perfModeDescEl) perfModeDescEl.textContent = PERF_DESCS[m];
+      if (typeof window.__applySnowPerfMode === 'function') {
+        window.__applySnowPerfMode(m);
+      }
+    }
+    applyPerfMode(prefs.perfMode || 'balanced');
+    perfModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const m = btn.dataset.perfMode;
+        applyPerfMode(m);
+        prefs.perfMode = m;
+        savePrefs(prefs);
+      });
+    });
 
     const toggleSnow = document.getElementById('toggleSnow');
     function applySnowPref(on) {

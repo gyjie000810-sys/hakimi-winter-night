@@ -634,6 +634,91 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // 4.66 自定义壁纸读写（保存在用户数据目录 DATA_DIR/wallpapers 下，升级不丢失）
+  const WALLPAPER_DIR = path.join(DATA_DIR, 'wallpapers');
+  if (req.method === 'GET' && urlObj.pathname === '/api/wallpaper/current') {
+    try {
+      if (fs.existsSync(WALLPAPER_DIR)) {
+        const files = fs.readdirSync(WALLPAPER_DIR).filter(f => /^custom\.(png|jpe?g|webp|gif)$/i.test(f));
+        if (files.length > 0) {
+          const target = path.join(WALLPAPER_DIR, files[0]);
+          const ext = path.extname(target).toLowerCase();
+          const data = fs.readFileSync(target);
+          res.writeHead(200, {
+            'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+            'Cache-Control': 'no-cache'
+          });
+          res.end(data);
+          return;
+        }
+      }
+    } catch {}
+    res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: false, error: '未设置自定义壁纸' }));
+    return;
+  }
+
+  if (req.method === 'POST' && urlObj.pathname === '/api/wallpaper') {
+    let body = '';
+    let tooLarge = false;
+    req.on('data', (chunk) => {
+      body += chunk.toString('utf8');
+      if (body.length > 22 * 1024 * 1024) {
+        tooLarge = true;
+        req.destroy();
+      }
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        res.writeHead(413, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: '图片体积过大，请选择 15MB 以内的壁纸' }));
+        return;
+      }
+      try {
+        const { dataUrl } = JSON.parse(body || '{}');
+        const match = String(dataUrl || '').match(/^data:image\/(png|jpeg|jpg|webp|gif);base64,(.+)$/i);
+        if (!match) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: '仅支持 PNG / JPG / WebP / GIF 格式图片' }));
+          return;
+        }
+        const ext = match[1].toLowerCase() === 'jpeg' ? 'jpg' : match[1].toLowerCase();
+        const buf = Buffer.from(match[2], 'base64');
+        fs.mkdirSync(WALLPAPER_DIR, { recursive: true });
+        for (const old of fs.readdirSync(WALLPAPER_DIR)) {
+          if (/^custom\./i.test(old)) {
+            try { fs.unlinkSync(path.join(WALLPAPER_DIR, old)); } catch {}
+          }
+        }
+        fs.writeFileSync(path.join(WALLPAPER_DIR, `custom.${ext}`), buf);
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: true, url: `/api/wallpaper/current?t=${Date.now()}` }));
+      } catch (err) {
+        res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      }
+    });
+    return;
+  }
+
+  if (req.method === 'DELETE' && urlObj.pathname === '/api/wallpaper') {
+    try {
+      if (fs.existsSync(WALLPAPER_DIR)) {
+        for (const old of fs.readdirSync(WALLPAPER_DIR)) {
+          if (/^custom\./i.test(old)) {
+            try { fs.unlinkSync(path.join(WALLPAPER_DIR, old)); } catch {}
+          }
+        }
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   // 4.65 打开本地文件或目录（支持 file:/// URI 与 #L 行号锚点）
   if (req.method === 'POST' && urlObj.pathname === '/api/open-local') {
     let body = '';
