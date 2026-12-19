@@ -342,17 +342,15 @@
       color: #f1f5f9;
     }
 
-    /* 回复框外形：温润大圆角通透冰雾玻璃 */
+    /* 回复框外形：温润大圆角通透冰雾玻璃（复用主画布毛玻璃，避免嵌套 backdrop-filter 掉帧） */
     .bubble-user {
-      background: linear-gradient(135deg, rgba(125, 196, 255, 0.34) 0%, rgba(162, 148, 252, 0.28) 100%);
+      background: linear-gradient(135deg, rgba(125, 196, 255, 0.36) 0%, rgba(162, 148, 252, 0.30) 100%);
       border: 1px solid rgba(215, 238, 255, 0.38);
       box-shadow:
         0 10px 28px rgba(6, 14, 34, 0.20),
         inset 0 1px 0 rgba(255, 255, 255, 0.35);
       color: #f8fafc;
       border-radius: var(--radius-lg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
       min-width: 0;
       overflow: hidden;
     }
@@ -365,8 +363,6 @@
         inset 0 1px 0 rgba(255, 255, 255, 0.22);
       color: #eef6ff;
       border-radius: var(--radius-lg);
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
       min-width: 0;
       overflow: hidden;
     }
@@ -610,19 +606,19 @@
 
     .project-popover {
       position: absolute;
-      bottom: calc(100% + 8px);
+      bottom: calc(100% + 10px);
       left: 0;
-      width: 288px;
-      border-radius: var(--radius-lg);
-      background: linear-gradient(160deg, rgba(20, 36, 64, 0.92) 0%, rgba(12, 24, 46, 0.90) 100%);
-      backdrop-filter: blur(26px) saturate(145%);
-      -webkit-backdrop-filter: blur(26px) saturate(145%);
-      border: 1px solid rgba(255, 255, 255, 0.22);
+      width: 344px;
+      border-radius: 18px;
+      background: linear-gradient(160deg, rgba(18, 33, 58, 0.94) 0%, rgba(11, 22, 42, 0.92) 100%);
+      backdrop-filter: blur(28px) saturate(145%);
+      -webkit-backdrop-filter: blur(28px) saturate(145%);
+      border: 1px solid rgba(255, 255, 255, 0.20);
       box-shadow:
-        0 20px 56px rgba(3, 8, 22, 0.62),
-        0 4px 16px rgba(6, 15, 36, 0.36),
-        inset 0 1px 0 rgba(255, 255, 255, 0.28);
-      padding: 12px;
+        0 24px 64px rgba(3, 8, 22, 0.68),
+        0 6px 18px rgba(6, 15, 36, 0.40),
+        inset 0 1px 0 rgba(255, 255, 255, 0.26);
+      padding: 14px;
       z-index: 35;
       opacity: 0;
       transform: translateY(6px) scale(0.97);
@@ -638,15 +634,15 @@
 
     .project-option {
       width: 100%;
-      padding: 7px 9px;
-      border-radius: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
+      font-size: 12.5px;
       color: rgba(241, 245, 249, 0.84);
-      background: transparent;
+      background: rgba(255, 255, 255, 0.03);
       border: 1px solid transparent;
       cursor: pointer;
       text-align: left;
@@ -654,15 +650,67 @@
     }
 
     .project-option:hover {
-      background: rgba(255, 255, 255, 0.09);
+      background: rgba(255, 255, 255, 0.075);
+      border-color: rgba(255, 255, 255, 0.10);
       color: #ffffff;
     }
 
     .project-option.active {
-      background: rgba(147, 197, 253, 0.18);
-      border-color: rgba(186, 230, 253, 0.32);
+      background: rgba(147, 197, 253, 0.14);
+      border-color: rgba(186, 230, 253, 0.28);
       color: #ffffff;
       font-weight: 500;
+    }
+
+    .project-open-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(186, 230, 253, 0.60);
+      background: transparent;
+      border: 1px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .project-open-btn:hover {
+      color: #ffffff;
+      background: rgba(186, 230, 253, 0.16);
+      border-color: rgba(186, 230, 253, 0.28);
+    }
+
+    .project-file-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      color: rgba(224, 242, 254, 0.82);
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .project-file-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .project-file-item .file-open-hint {
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .project-file-item:hover .file-open-hint {
+      opacity: 0.75;
     }
 
     .frost-scroll::-webkit-scrollbar { width: 5px; }
@@ -1835,45 +1883,61 @@
               </button>
 
               <div id="projectPopover" class="project-popover">
-                <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/12">
-                  <div class="min-w-0">
-                    <div class="text-[11px] text-sky-200/60 tracking-wide">当前工作区</div>
-                    <div id="projectPathLabel" class="text-[11.5px] text-white/90 truncate mt-0.5" title="">加载中…</div>
+                <!-- 顶部：当前工作区与快捷操作 -->
+                <div class="pb-3 border-b border-white/10 space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-[11px] font-medium text-sky-200/60 tracking-wider">当前工作区</span>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button id="btnOpenCurrentWorkspace" type="button" class="project-open-btn !w-7 !h-7 !bg-white/6 !border-white/12" title="在资源管理器中打开当前目录">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                          <polyline points="15 3 21 3 21 9"/>
+                          <line x1="10" y1="14" x2="21" y2="3"/>
+                        </svg>
+                      </button>
+                      <button id="btnToggleNewProject" type="button" class="h-7 px-2.5 rounded-lg bg-sky-300/16 hover:bg-sky-300/26 border border-sky-200/28 text-[11.5px] text-white font-medium inline-flex items-center gap-1 transition cursor-pointer" title="自动创建新项目文件夹">
+                        <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                          <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        <span>新建</span>
+                      </button>
+                      <button id="btnPickProject" type="button" class="h-7 px-2.5 rounded-lg bg-white/6 hover:bg-white/14 border border-white/14 text-[11.5px] text-sky-100/90 hover:text-white transition cursor-pointer" title="选择已有项目目录">
+                        切换目录
+                      </button>
+                    </div>
                   </div>
-                  <div class="flex items-center gap-1 shrink-0">
-                    <button id="btnToggleNewProject" type="button" class="text-[11px] text-sky-100 px-2 py-1 rounded-lg bg-sky-400/24 hover:bg-sky-400/38 border border-sky-200/32 transition cursor-pointer" title="自动创建新项目文件夹">
-                      + 新建
-                    </button>
-                    <button id="btnPickProject" type="button" class="text-[11px] text-sky-100/90 px-2 py-1 rounded-lg bg-white/8 hover:bg-white/16 border border-white/16 transition cursor-pointer" title="打开已有项目目录">
-                      打开
-                    </button>
-                  </div>
+                  <button id="projectPathLabel" type="button" class="w-full text-left px-2.5 py-1.5 rounded-lg bg-slate-950/40 border border-white/10 hover:border-sky-200/25 text-[11.5px] text-white/88 hover:text-white truncate transition cursor-pointer" title="点击在资源管理器中打开">加载中…</button>
                 </div>
 
                 <!-- 新建项目折叠表单 -->
-                <div id="newProjectForm" class="hidden mt-2.5 p-2 rounded-xl bg-slate-950/45 border border-sky-200/20 space-y-2">
+                <div id="newProjectForm" class="hidden mt-3 p-2.5 rounded-xl bg-slate-950/45 border border-sky-200/18 space-y-2">
                   <div class="flex items-center gap-1.5">
-                    <input id="newProjectNameInput" type="text" placeholder="输入新项目名称…" class="flex-1 min-w-0 px-2.5 py-1 rounded-lg bg-slate-900/75 border border-white/18 text-[12px] text-white outline-none focus:border-sky-300/60" />
-                    <button id="btnCreateProjectConfirm" type="button" class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-sky-400/30 hover:bg-sky-400/45 border border-sky-200/40 text-white cursor-pointer transition">创建</button>
+                    <input id="newProjectNameInput" type="text" placeholder="输入新项目名称…" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-white/15 text-[12px] text-white outline-none focus:border-sky-300/60 transition" />
+                    <button id="btnCreateProjectConfirm" type="button" class="shrink-0 h-7 px-3 rounded-lg bg-sky-300/22 hover:bg-sky-300/34 border border-sky-200/35 text-[11.5px] text-white font-medium cursor-pointer transition">创建</button>
                   </div>
-                  <div class="flex items-center justify-between gap-2 text-[10.5px] text-sky-200/60">
+                  <div class="flex items-center justify-between gap-2 text-[10.5px] text-sky-200/58 px-0.5">
                     <span id="newProjectParentLabel" class="truncate" title="">默认目录：~/HakimiProjects</span>
                     <button id="btnPickNewProjectParent" type="button" class="shrink-0 text-sky-300/85 hover:text-white cursor-pointer transition">改位置</button>
                   </div>
-                  <div id="newProjectError" class="hidden text-[11px] text-rose-300"></div>
+                  <div id="newProjectError" class="hidden text-[11px] text-rose-300 px-0.5"></div>
                 </div>
 
-                <div class="mt-2.5">
-                  <div class="text-[10.5px] text-sky-200/55 px-1.5 mb-1 tracking-wider">最近项目</div>
-                  <div id="projectList" class="space-y-0.5 max-h-36 overflow-y-auto frost-scroll"></div>
+                <!-- 最近项目 -->
+                <div class="mt-3">
+                  <div class="flex items-center justify-between px-1 mb-1.5">
+                    <span class="text-[11px] font-medium text-sky-200/55 tracking-wider">最近项目</span>
+                    <span class="text-[10px] text-sky-200/40">点击切换 · 右侧直达目录</span>
+                  </div>
+                  <div id="projectList" class="space-y-1 max-h-44 overflow-y-auto frost-scroll"></div>
                 </div>
 
-                <div class="mt-2.5 pt-2 border-t border-white/12">
-                  <button id="btnToggleFiles" type="button" class="w-full flex items-center justify-between px-1.5 py-1 rounded-lg hover:bg-white/8 text-[11.5px] text-sky-200/80 hover:text-white transition cursor-pointer">
-                    <span>浏览项目文件</span>
+                <!-- 浏览项目文件 -->
+                <div class="mt-3 pt-2.5 border-t border-white/10">
+                  <button id="btnToggleFiles" type="button" class="w-full flex items-center justify-between px-1.5 py-1.5 rounded-lg hover:bg-white/7 text-[11.5px] text-sky-200/80 hover:text-white transition cursor-pointer">
+                    <span class="font-medium">浏览项目文件</span>
                     <span id="filesToggleHint" class="text-[10.5px] text-sky-200/55">展开</span>
                   </button>
-                  <div id="projectFilesPanel" class="hidden mt-1.5 max-h-40 overflow-y-auto frost-scroll space-y-0.5 text-[11.5px] text-sky-100/85"></div>
+                  <div id="projectFilesPanel" class="hidden mt-1.5 max-h-44 overflow-y-auto frost-scroll space-y-0.5 text-[11.5px]"></div>
                 </div>
               </div>
             </div>
@@ -2114,7 +2178,7 @@
                 <div class="text-[11.5px] text-sky-200/55 mt-0.5">开源许可协议 GPL-3.0</div>
               </div>
               <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="btn-frost-ghost !h-8 !px-3.5 !text-[12px]">
-                <span>innocence-Cyang · v1.0.6 ↗</span>
+                <span>innocence-Cyang · v1.0.7 ↗</span>
               </a>
             </div>
           </section>
@@ -2146,18 +2210,19 @@
     const ctx = canvas.getContext('2d');
     let W = window.innerWidth;
     let H = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let dpr = 1;
 
     const flakes = [];
-    const FLAKE_COUNT = 88;
+    const FLAKE_COUNT = 64;
 
     function resize() {
       W = window.innerWidth;
       H = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = W * dpr;
-      canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      // 飘雪本身带柔焦感，固定 1x 分辨率即可大幅降低高分屏 GPU 合成负担
+      dpr = 1;
+      canvas.width = W;
+      canvas.height = H;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     function createFlake(randomY = true) {
@@ -2221,19 +2286,37 @@
     }
 
     let tick = 0;
-    function loop() {
+    let snowRafId = null;
+    let lastSnowFrame = 0;
+
+    function isSnowActive() {
+      return !document.hidden && !document.body.classList.contains('snow-off');
+    }
+
+    function loop(now) {
+      snowRafId = null;
+      if (!isSnowActive()) {
+        ctx.clearRect(0, 0, W, H);
+        return;
+      }
+      // 限制在 ~30fps，飘雪柔和流畅的同时将 GPU 模糊重绘开销减半
+      if (now && now - lastSnowFrame < 32) {
+        snowRafId = requestAnimationFrame(loop);
+        return;
+      }
+      lastSnowFrame = now || performance.now();
       tick++;
       ctx.clearRect(0, 0, W, H);
 
       // 偶发远景流星
-      if (Math.random() < 0.0006 && meteors.length < 2) {
+      if (Math.random() < 0.0012 && meteors.length < 2) {
         spawnMeteor();
       }
       for (let i = meteors.length - 1; i >= 0; i--) {
         const m = meteors[i];
-        m.x += m.vx;
-        m.y += m.vy;
-        m.life -= m.decay;
+        m.x += m.vx * 1.4;
+        m.y += m.vy * 1.4;
+        m.life -= m.decay * 1.4;
         if (m.life <= 0) {
           meteors.splice(i, 1);
           continue;
@@ -2260,9 +2343,9 @@
       }
 
       for (const f of flakes) {
-        f.y += f.speedY;
-        f.x += f.drift + Math.sin(tick * f.swayFreq + f.phase) * f.swayAmp;
-        f.rot += f.rotSpeed;
+        f.y += f.speedY * 1.5;
+        f.x += (f.drift + Math.sin(tick * f.swayFreq * 1.5 + f.phase) * f.swayAmp) * 1.5;
+        f.rot += f.rotSpeed * 1.5;
         if (f.y > H + 24) { f.y = -18; f.x = Math.random() * W; }
         if (f.x > W + 24) f.x = -18;
         if (f.x < -24) f.x = W + 18;
@@ -2273,24 +2356,29 @@
           ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
           ctx.fill();
         } else if (f.kind === 1) {
-          const g = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.size);
-          g.addColorStop(0, `rgba(235, 246, 255, ${f.alpha})`);
-          g.addColorStop(0.55, `rgba(205, 232, 255, ${f.alpha * 0.45})`);
-          g.addColorStop(1, 'rgba(205, 232, 255, 0)');
-          ctx.fillStyle = g;
+          ctx.fillStyle = `rgba(220, 240, 255, ${f.alpha * 0.65})`;
           ctx.beginPath();
-          ctx.arc(f.x, f.y, f.size, 0, Math.PI * 2);
+          ctx.arc(f.x, f.y, f.size * 0.85, 0, Math.PI * 2);
           ctx.fill();
         } else {
           drawCrystal(f.x, f.y, f.size, f.rot, f.alpha);
         }
       }
-      requestAnimationFrame(loop);
+      snowRafId = requestAnimationFrame(loop);
     }
+
+    function ensureSnowLoop() {
+      if (isSnowActive() && !snowRafId) {
+        snowRafId = requestAnimationFrame(loop);
+      }
+    }
+
+    document.addEventListener('visibilitychange', ensureSnowLoop);
+    new MutationObserver(ensureSnowLoop).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
     window.addEventListener('resize', resize);
     resize();
-    loop();
+    ensureSnowLoop();
 
     // ================= 2. Markdown 渲染 =================
     function escapeHtml(str) {
@@ -2678,27 +2766,67 @@
 
       recentProjects.forEach((dir) => {
         const isActive = dir === currentWorkspace;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `project-option ${isActive ? 'active' : ''}`;
-        btn.title = dir;
-        btn.innerHTML = `
-          <div class="flex items-center gap-2 min-w-0">
-            <svg class="w-3.5 h-3.5 shrink-0 ${isActive ? 'text-sky-200' : 'text-sky-200/55'}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
-            </svg>
-            <div class="min-w-0">
-              <div class="truncate leading-snug">${escapeHtml(getFolderName(dir))}</div>
-              <div class="text-[10px] text-sky-200/45 truncate">${escapeHtml(dir)}</div>
+        const row = document.createElement('div');
+        row.className = `project-option ${isActive ? 'active' : ''}`;
+        row.title = dir;
+        row.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0 flex-1">
+            <span class="w-7 h-7 rounded-lg ${isActive ? 'bg-sky-300/18 border-sky-200/30 text-sky-100' : 'bg-white/6 border-white/10 text-sky-200/60'} border flex items-center justify-center shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/>
+              </svg>
+            </span>
+            <div class="min-w-0 flex-1">
+              <div class="truncate leading-snug text-[12.5px]">${escapeHtml(getFolderName(dir))}</div>
+              <div class="text-[10.5px] text-sky-200/48 truncate mt-0.5">${escapeHtml(dir)}</div>
             </div>
           </div>
-          ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0 shadow-[0_0_6px_rgba(125,211,252,0.9)]"></span>' : ''}
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${isActive ? '<span class="w-1.5 h-1.5 rounded-full bg-sky-300 shadow-[0_0_6px_rgba(125,211,252,0.9)]"></span>' : ''}
+            <button type="button" class="project-open-btn" title="在资源管理器中打开此目录" aria-label="在资源管理器中打开">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+                <polyline points="15 3 21 3 21 9"/>
+                <line x1="10" y1="14" x2="21" y2="3"/>
+              </svg>
+            </button>
+          </div>
         `;
-        btn.addEventListener('click', () => {
+        row.addEventListener('click', (e) => {
+          if (e.target.closest('.project-open-btn')) {
+            e.stopPropagation();
+            openLocalPath(dir, false);
+            return;
+          }
           setWorkspace(dir);
           closeProjectPopover();
         });
-        projectListEl.appendChild(btn);
+        projectListEl.appendChild(row);
+      });
+    }
+
+    async function openLocalPath(targetPath, reveal = false) {
+      if (!targetPath || location.protocol === 'file:') return;
+      try {
+        await fetch('/api/open-local', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ target: targetPath, reveal })
+        });
+      } catch {
+        // ignore
+      }
+    }
+
+    const btnOpenCurrentWorkspace = document.getElementById('btnOpenCurrentWorkspace');
+    if (btnOpenCurrentWorkspace) {
+      btnOpenCurrentWorkspace.addEventListener('click', () => {
+        if (currentWorkspace) openLocalPath(currentWorkspace, false);
+      });
+    }
+    if (projectPathLabelEl) {
+      projectPathLabelEl.addEventListener('click', () => {
+        if (currentWorkspace) openLocalPath(currentWorkspace, false);
       });
     }
 
@@ -2708,19 +2836,34 @@
         const resp = await fetch(`/api/workspace-files?dir=${encodeURIComponent(dir)}`);
         const data = await resp.json();
         if (!Array.isArray(data.items) || data.items.length === 0) {
-          projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-1.5 py-1">目录为空</div>';
+          projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-2 py-2 text-center">目录为空</div>';
           return;
         }
-        const folderSvg = '<svg class="w-3.5 h-3.5 text-sky-300/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
-        const fileSvg = '<svg class="w-3.5 h-3.5 text-sky-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
-        projectFilesPanelEl.innerHTML = data.items.map((it) => `
-          <div class="flex items-center gap-2 px-1.5 py-1 rounded-lg hover:bg-white/8 truncate" title="${escapeHtml(it.name)}">
-            ${it.isDir ? folderSvg : fileSvg}
-            <span class="truncate">${escapeHtml(it.name)}</span>
-          </div>
-        `).join('');
+        const folderSvg = '<svg class="w-3.5 h-3.5 text-sky-300/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>';
+        const fileSvg = '<svg class="w-3.5 h-3.5 text-sky-200/55 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>';
+        const openSvg = '<svg class="w-3 h-3 text-sky-200/70 shrink-0 file-open-hint" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
+        projectFilesPanelEl.innerHTML = '';
+        const baseDir = String(dir).replace(/[\\/]+$/, '');
+        data.items.forEach((it) => {
+          const itemPath = `${baseDir}\\${it.name}`;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'project-file-item';
+          btn.title = `点击直达：${itemPath}`;
+          btn.innerHTML = `
+            <span class="flex items-center gap-2 min-w-0">
+              ${it.isDir ? folderSvg : fileSvg}
+              <span class="truncate">${escapeHtml(it.name)}</span>
+            </span>
+            ${openSvg}
+          `;
+          btn.addEventListener('click', () => {
+            openLocalPath(itemPath, !it.isDir);
+          });
+          projectFilesPanelEl.appendChild(btn);
+        });
       } catch {
-        projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-1.5 py-1">读取目录失败</div>';
+        projectFilesPanelEl.innerHTML = '<div class="text-sky-200/50 px-2 py-1.5">读取目录失败</div>';
       }
     }
 
@@ -3442,7 +3585,7 @@
               </svg>
             </div>
             <div class="max-w-[82%] sm:max-w-[74%] min-w-0">
-              <div class="bubble-ai ${isActiveStream ? 'is-streaming' : ''} px-5 py-3.5 text-[14.5px] leading-[1.7] md-content">
+              <div ${isActiveStream ? 'id="activeStreamBubble"' : ''} class="bubble-ai ${isActiveStream ? 'is-streaming' : ''} px-5 py-3.5 text-[14.5px] leading-[1.7] md-content">
                 ${statusLine}${contentHtml}
               </div>
               ${m.text ? `
@@ -3460,6 +3603,35 @@
       });
 
       messageListEl.scrollTop = messageListEl.scrollHeight;
+    }
+
+    // 流式输出局部增量更新（避免每收到一个字就清空重建整页聊天 DOM）
+    let streamRenderRaf = null;
+    let pendingStreamMsg = null;
+    function scheduleStreamBubbleUpdate(msg) {
+      pendingStreamMsg = msg;
+      if (streamRenderRaf) return;
+      streamRenderRaf = requestAnimationFrame(() => {
+        streamRenderRaf = null;
+        const m = pendingStreamMsg;
+        if (!m) return;
+        const bubble = document.getElementById('activeStreamBubble');
+        if (!bubble) {
+          renderMessages();
+          return;
+        }
+        const nearBottom = (messageListEl.scrollHeight - messageListEl.scrollTop - messageListEl.clientHeight) < 120;
+        const statusLine = m.statusText
+          ? `<div class="text-[12px] text-sky-300/85 mb-1.5 animate-pulse">❄ ${escapeHtml(m.statusText)}</div>`
+          : '';
+        const contentHtml = m.text
+          ? renderMarkdown(m.text)
+          : (statusLine ? '' : '<span class="opacity-70 animate-pulse">正在雪夜中思考…</span>');
+        bubble.innerHTML = `${statusLine}${contentHtml}`;
+        if (nearBottom) {
+          messageListEl.scrollTop = messageListEl.scrollHeight;
+        }
+      });
     }
 
     function autoResizeInput() {
@@ -3619,12 +3791,12 @@
               }
               if (evt.status) {
                 aiMsg.statusText = evt.status;
-                renderMessages();
+                scheduleStreamBubbleUpdate(aiMsg);
               }
               if (evt.delta) {
                 aiMsg.statusText = '';
                 aiMsg.text += evt.delta;
-                renderMessages();
+                scheduleStreamBubbleUpdate(aiMsg);
               }
               if (evt.error) {
                 aiMsg.statusText = '';
