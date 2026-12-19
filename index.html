@@ -419,14 +419,24 @@
       overflow: hidden;
     }
 
-    /* 极致画质档位：恢复气泡独立多层霜玻璃 */
+    /* 极致画质档位：主画布 0 模糊纯高清实景呈现，仅气泡与侧边栏保留浓郁多层霜玻璃 */
+    body.perf-high .wallpaper-bg {
+      filter: contrast(1.04) saturate(1.08);
+    }
+    body.perf-high .glass-main {
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+      background: rgba(8, 16, 32, 0.08) !important;
+    }
     body.perf-high .bubble-user {
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(22px) saturate(155%);
+      -webkit-backdrop-filter: blur(22px) saturate(155%);
+      background: linear-gradient(135deg, rgba(110, 184, 250, 0.42) 0%, rgba(152, 138, 248, 0.36) 100%);
     }
     body.perf-high .bubble-ai {
-      backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(22px) saturate(155%);
+      -webkit-backdrop-filter: blur(22px) saturate(155%);
+      background: linear-gradient(160deg, rgba(16, 28, 52, 0.68) 0%, rgba(12, 22, 42, 0.62) 100%);
     }
 
     /* 轻快省电档位：减轻极光动画与大面积模糊开销 */
@@ -2225,7 +2235,7 @@
           </nav>
         </div>
         <div class="px-3 pt-4 text-[11px] text-sky-200/35 hidden sm:block">
-          Hakimi · v1.0.8
+          Hakimi · v1.0.9
         </div>
       </aside>
 
@@ -2462,7 +2472,7 @@
                     <div class="text-[11px] text-sky-200/50 mt-0.5">开源许可协议 GPL-3.0</div>
                   </div>
                   <a href="https://github.com/innocence-Cyang/hakimi-winter-night" target="_blank" rel="noopener" class="h-7 px-3 rounded-lg bg-white/8 hover:bg-white/16 text-[12px] text-white/90 inline-flex items-center transition">
-                    <span>innocence-Cyang · v1.0.8 ↗</span>
+                    <span>innocence-Cyang · v1.0.9 ↗</span>
                   </a>
                 </div>
               </div>
@@ -4367,19 +4377,141 @@
       spawnMeteor(e.clientX, e.clientY);
     });
 
-    // ===== 纯 Web Audio API 合成冬夜微风落雪白噪音（零外部依赖） =====
+    // ===== 纯 Web Audio API 五主题自适应氛围音景合成器（零外部依赖） =====
+    const THEME_AUDIO_PROFILES = {
+      'winter-night': {
+        label: '冬夜微音 · 落雪寒风与冰晶风铃',
+        filterType: 'lowpass', freq: 500, q: 0.7, lfoRate: 0.11, lfoDepth: 170, noiseGain: 0.24,
+        padFreqs: [261.63, 392.00], padGain: 0.012,
+        chimeNotes: [1046.5, 1174.66, 1318.51, 1567.98, 1975.53], chimeType: 'chime', chimeGap: 4200
+      },
+      'dawn-snow': {
+        label: '晨雪微音 · 清晨微风与暖光和弦',
+        filterType: 'lowpass', freq: 640, q: 0.6, lfoRate: 0.08, lfoDepth: 150, noiseGain: 0.18,
+        padFreqs: [174.61, 220.00, 261.63, 329.63], padGain: 0.022,
+        chimeNotes: [523.25, 659.25, 783.99, 880.00, 1046.5], chimeType: 'chime', chimeGap: 5200
+      },
+      'sakura-night': {
+        label: '夜樱微雨 · 细雨沙沙与滴落湖音',
+        filterType: 'bandpass', freq: 1150, q: 0.55, lfoRate: 0.18, lfoDepth: 220, noiseGain: 0.28,
+        padFreqs: [220.00, 277.18, 329.63], padGain: 0.012,
+        chimeNotes: [620, 740, 880, 980], chimeType: 'drop', chimeGap: 2600
+      },
+      'forest-firefly': {
+        label: '森海流萤 · 林间溪流与夏夜微风',
+        filterType: 'bandpass', freq: 780, q: 0.85, lfoRate: 0.28, lfoDepth: 240, noiseGain: 0.25,
+        padFreqs: [196.00, 293.66, 369.99], padGain: 0.014,
+        chimeNotes: [587.33, 739.99, 880.00, 1174.66], chimeType: 'chime', chimeGap: 4800
+      },
+      'deep-space': {
+        label: '深空静谧 · 低频星海白噪与冥想底音',
+        filterType: 'lowpass', freq: 240, q: 0.9, lfoRate: 0.05, lfoDepth: 60, noiseGain: 0.26,
+        padFreqs: [98.00, 146.83, 196.00], padGain: 0.024,
+        chimeNotes: [], chimeType: 'none', chimeGap: 8000
+      }
+    };
+
     let ambientCtx = null;
-    let ambientGain = null;
+    let ambientMasterGain = null;
+    let ambientNoiseFilter = null;
+    let ambientNoiseGain = null;
+    let ambientLfo = null;
+    let ambientLfoGain = null;
+    let ambientPadOscs = [];
+    let ambientPadGain = null;
+    let ambientChimeTimer = null;
     let ambientOn = false;
+    let currentAudioTheme = 'winter-night';
     const btnAmbientAudio = document.getElementById('btnAmbientAudio');
     const audioWave1 = document.getElementById('audioWave1');
     const audioWave2 = document.getElementById('audioWave2');
+
+    function rebuildPadChord(profile) {
+      if (!ambientCtx || !ambientPadGain) return;
+      const now = ambientCtx.currentTime;
+      ambientPadOscs.forEach((osc) => {
+        try { osc.stop(now + 0.05); } catch {}
+      });
+      ambientPadOscs = [];
+      const freqs = profile.padFreqs || [];
+      freqs.forEach((f) => {
+        const osc = ambientCtx.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(f, now);
+        osc.connect(ambientPadGain);
+        osc.start(now);
+        ambientPadOscs.push(osc);
+      });
+      ambientPadGain.gain.cancelScheduledValues(now);
+      ambientPadGain.gain.setTargetAtTime(profile.padGain || 0.01, now, 0.8);
+    }
+
+    function playThemeAccent() {
+      if (!ambientOn || !ambientCtx || document.hidden) return;
+      const profile = THEME_AUDIO_PROFILES[currentAudioTheme] || THEME_AUDIO_PROFILES['winter-night'];
+      if (!profile.chimeNotes || profile.chimeNotes.length === 0) return;
+      const now = ambientCtx.currentTime;
+      const freq = profile.chimeNotes[Math.floor(Math.random() * profile.chimeNotes.length)];
+      const osc = ambientCtx.createOscillator();
+      const g = ambientCtx.createGain();
+      osc.type = 'sine';
+      if (profile.chimeType === 'drop') {
+        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.exponentialRampToValueAtTime(freq * 1.48, now + 0.09);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.032, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.22);
+        osc.connect(g);
+        g.connect(ambientMasterGain);
+        osc.start(now);
+        osc.stop(now + 0.24);
+      } else {
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.022, now + 0.06);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+        osc.connect(g);
+        g.connect(ambientMasterGain);
+        osc.start(now);
+        osc.stop(now + 2.5);
+      }
+    }
+
+    function scheduleNextAccent() {
+      if (ambientChimeTimer) clearTimeout(ambientChimeTimer);
+      if (!ambientOn) return;
+      const profile = THEME_AUDIO_PROFILES[currentAudioTheme] || THEME_AUDIO_PROFILES['winter-night'];
+      const base = profile.chimeGap || 4500;
+      const delay = base * (0.65 + Math.random() * 0.9);
+      ambientChimeTimer = setTimeout(() => {
+        playThemeAccent();
+        scheduleNextAccent();
+      }, delay);
+    }
+
+    function applyAmbientAudioTheme(themeId) {
+      currentAudioTheme = THEME_AUDIO_PROFILES[themeId] ? themeId : 'winter-night';
+      const profile = THEME_AUDIO_PROFILES[currentAudioTheme];
+      if (btnAmbientAudio) {
+        btnAmbientAudio.title = `${profile.label}（点击开启或关闭）`;
+      }
+      if (!ambientCtx || !ambientNoiseFilter) return;
+      const now = ambientCtx.currentTime;
+      ambientNoiseFilter.type = profile.filterType;
+      ambientNoiseFilter.frequency.setTargetAtTime(profile.freq, now, 0.5);
+      ambientNoiseFilter.Q.setTargetAtTime(profile.q, now, 0.5);
+      ambientLfo.frequency.setTargetAtTime(profile.lfoRate, now, 0.5);
+      ambientLfoGain.gain.setTargetAtTime(profile.lfoDepth, now, 0.5);
+      ambientNoiseGain.gain.setTargetAtTime(profile.noiseGain, now, 0.5);
+      rebuildPadChord(profile);
+      if (ambientOn) scheduleNextAccent();
+    }
+    window.__applyAmbientAudioTheme = applyAmbientAudioTheme;
 
     function initAmbientAudio() {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return false;
       ambientCtx = new AudioCtx();
-      // 生成 3 秒柔和粉红噪声缓冲模拟冬夜轻风落雪
       const bufSize = ambientCtx.sampleRate * 3;
       const buffer = ambientCtx.createBuffer(1, bufSize, ambientCtx.sampleRate);
       const data = buffer.getChannelData(0);
@@ -4400,27 +4532,30 @@
       noise.buffer = buffer;
       noise.loop = true;
 
-      const filter = ambientCtx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 520;
+      ambientNoiseFilter = ambientCtx.createBiquadFilter();
+      ambientNoiseGain = ambientCtx.createGain();
+      ambientNoiseGain.gain.value = 0.24;
 
-      // 极缓慢的微风频率起伏 LFO
-      const lfo = ambientCtx.createOscillator();
-      lfo.frequency.value = 0.11;
-      const lfoGain = ambientCtx.createGain();
-      lfoGain.gain.value = 180;
-      lfo.connect(lfoGain);
-      lfoGain.connect(filter.frequency);
+      ambientLfo = ambientCtx.createOscillator();
+      ambientLfoGain = ambientCtx.createGain();
+      ambientLfo.connect(ambientLfoGain);
+      ambientLfoGain.connect(ambientNoiseFilter.frequency);
 
-      ambientGain = ambientCtx.createGain();
-      ambientGain.gain.value = 0.0001;
+      ambientPadGain = ambientCtx.createGain();
+      ambientPadGain.gain.value = 0.015;
 
-      noise.connect(filter);
-      filter.connect(ambientGain);
-      ambientGain.connect(ambientCtx.destination);
+      ambientMasterGain = ambientCtx.createGain();
+      ambientMasterGain.gain.value = 0.0001;
+
+      noise.connect(ambientNoiseFilter);
+      ambientNoiseFilter.connect(ambientNoiseGain);
+      ambientNoiseGain.connect(ambientMasterGain);
+      ambientPadGain.connect(ambientMasterGain);
+      ambientMasterGain.connect(ambientCtx.destination);
 
       noise.start();
-      lfo.start();
+      ambientLfo.start();
+      applyAmbientAudioTheme(currentAudioTheme);
       return true;
     }
 
@@ -4429,11 +4564,19 @@
       if (ambientCtx.state === 'suspended') await ambientCtx.resume();
       ambientOn = !ambientOn;
       const now = ambientCtx.currentTime;
-      ambientGain.gain.cancelScheduledValues(now);
-      ambientGain.gain.setTargetAtTime(ambientOn ? 0.24 : 0.0001, now, 0.35);
+      ambientMasterGain.gain.cancelScheduledValues(now);
+      ambientMasterGain.gain.setTargetAtTime(ambientOn ? 0.95 : 0.0001, now, 0.4);
       btnAmbientAudio.classList.toggle('audio-on', ambientOn);
       if (audioWave1) audioWave1.setAttribute('opacity', ambientOn ? '1' : '0.4');
       if (audioWave2) audioWave2.setAttribute('opacity', ambientOn ? '0.85' : '0.25');
+      if (ambientOn) {
+        scheduleNextAccent();
+        const profile = THEME_AUDIO_PROFILES[currentAudioTheme];
+        if (profile) showToast(`已开启：${profile.label}`);
+      } else if (ambientChimeTimer) {
+        clearTimeout(ambientChimeTimer);
+        ambientChimeTimer = null;
+      }
     });
 
     // ================= 4. 设置与额度面板 =================
@@ -4985,6 +5128,9 @@
       if (typeof window.__applyParticleTheme === 'function') {
         window.__applyParticleTheme(t);
       }
+      if (typeof window.__applyAmbientAudioTheme === 'function') {
+        window.__applyAmbientAudioTheme(t);
+      }
     }
 
     function applyCustomWallpaper(url) {
@@ -5073,7 +5219,7 @@
     const PERF_DESCS = {
       low: '轻快省电：30fps 轻量飘雪与低模糊渲染，老电脑/核显也丝滑',
       balanced: '均衡模式：45fps Bokeh 景深飘雪与极光层次，兼顾颜值与流畅',
-      high: '极致画质：60fps 高清六角飘雪、景深光斑与完整多层霜玻璃层次'
+      high: '极致画质：超清通透实景背景、60fps 景深粒子与独立霜玻璃气泡'
     };
     function applyPerfMode(mode) {
       const m = PERF_DESCS[mode] ? mode : 'balanced';
